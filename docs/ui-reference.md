@@ -18,35 +18,38 @@ A paper notebook with one red pen. Warm off-white paper, near-black ink, and a s
 
 ## Tokens (source of truth: `spec/tokens.json`)
 
+To change one, change `spec/tokens.json`, then run `checks/lib/tokens-write`. It makes `apple/shared/Sources/PomoUI/Tokens.swift`, which nobody edits by hand, and refuses a pair of colours in the `contrast` list that is too weak. A test runs `checks/lib/tokens-write --check`.
+
 ### Colour
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `paper` | `#F5F0E6` | `#14110F` | Window and screen background |
-| `paper-raised` | `#FFFDF8` | `#1E1A17` | Popover body, sheets, text fields |
+| `ground` | `#F5F0E6` | `#14110F` | Window and screen background |
+| `raised` | `#FFFDF8` | `#1E1A17` | Popover body, sheets, text fields |
 | `ink` | `#1B1613` | `#F3EDE2` | Primary text, ink buttons |
-| `ink-muted` | `#6F655B` | `#A39789` | Secondary text, idle rule track |
-| `focus` | `#D63A22` | `#FF6A4D` | Focus phase: rule, glyph, Start button, the running block and the line for now in the week picture |
-| `on-focus` | `#FFFFFF` | `#14110F` | Text on a `focus` fill |
+| `muted` | `#6F655B` | `#A39789` | Secondary text, idle rule track |
+| `accent` | `#D63A22` | `#FF6A4D` | Focus phase: rule, glyph, Start button, the running block and the line for now in the week picture |
+| `on-accent` | `#FFFFFF` | `#14110F` | Text on an `accent` fill |
 | `break` | `#4D5B6B` | `#8FA3B8` | Break phase: rule, glyph |
 | `danger` | `#A12A1B` | `#E5806C` | Confirm-destructive text only |
-| `hairline` | `#1B161320` | `#F3EDE226` | Dividers, field underlines |
+| `line` | `#1B161320` | `#F3EDE226` | Dividers, field underlines |
 
-Rules: text on `paper` or `paper-raised` is always `ink` or `ink-muted` (both pass 4.5:1). `focus` is never body text; as a fill it carries `on-focus` text. Phase is never colour alone: the phase name and glyph always show.
+Rules: text on `ground` or `raised` is always `ink` or `muted` (both pass 4.5:1). `accent` is never body text; as a fill it carries `on-accent` text. Phase is never colour alone: the phase name and glyph always show.
 
 ### Type
 
-Only two kinds of size are our own and live in `spec/tokens.json`: the countdown and the figures. Everything else is one of Apple's text styles, so it is 13 points on the Mac and 17 on iPhone, and follows Dynamic Type, without a second list.
+Ordinary text is one of Apple's text styles, so it is 13 points on the Mac and 17 on iPhone and follows Dynamic Type without a second list. Only the countdown and the figures have a size of our own.
 
-| Role | Face | Size | Notes |
+| Token | Face | Size | Use |
 | --- | --- | --- | --- |
-| `countdown` | system serif (New York), monospaced digits, medium; bold in the Live Activity | 110 popover, 144 iPhone, 56 Live Activity | Left-aligned; tabular so it never jitters; shrinks to the width it has instead of being cut |
+| `heading` | system sans | headline | The phase ("Focus", "Short break", "Paused") and headings; no capitals, no extra tracking |
+| `body` | system sans | body | Labels, buttons |
+| `small` | system sans | subheadline | Captions, footers, sync line |
+| `display`, `title` | system sans | largeTitle, title2 | Not used yet |
+| `countdown-popover`, `countdown-phone`, `countdown-activity` | system serif (New York), monospaced digits, medium; bold in the Live Activity | 110, 144, 56 | The countdown: left-aligned; tabular so it never jitters; shrinks to the width it has instead of being cut |
 | `figure` | system serif, medium, monospaced digits | 28 | Totals in Statistics |
-| `phase` | system sans, semibold | `.body` | "Focus", "Short break", "Paused", and headings; no capitals, no extra tracking |
-| `body` | system sans | `.body` | Labels, buttons |
-| `secondary` | system sans | `.subheadline` on the Mac, `.footnote` on iPhone | Captions, footers, sync line |
-| `numeral` | system serif, monospaced digits | `.body` | Today's total, lengths, ranked times |
-| signature | system serif italic, the name semibold | `.body` or `.subheadline` | Who started a block, see below |
+
+Two faces are written in Swift, because they are a style and not a value: `numeral` (New York at body size, monospaced digits: today's total, lengths, ranked times) and the signature.
 
 Numbers are always upright. Italic is used for the signature and nothing else, so italic means "signed".
 
@@ -58,7 +61,7 @@ Numbers are always upright. Italic is used for the signature and nothing else, s
 
 - Spacing steps 4, 8, 12, 16, 24, 40. Screen margins 24 (iPhone), 20 (popover).
 - Corner radius: 10 for controls and fields, 14 for popover and sheets. No pill buttons.
-- The progress **rule** is 3 pt tall (4 pt on iPhone), square ends, full width. It starts full and shortens from the right as time passes; the idle track is `hairline`. No ring anywhere.
+- The progress **rule** is 3 pt tall (4 pt on iPhone), square ends, full width. It starts full and shortens from the right as time passes; the idle track is `line`. No ring anywhere.
 
 ### Motion
 
@@ -66,20 +69,20 @@ Numbers are always upright. Italic is used for the signature and nothing else, s
 
 ### Icons
 
-SF Symbols. Phase glyph: filled circle (focus, `focus` colour), open circle (idle, `ink`), pause bars (paused, `ink-muted`), cup (break, `break`). Menu bar: running and break glyphs are coloured, idle is a template image.
+SF Symbols. Phase glyph: filled circle (focus, `accent` colour), open circle (idle, `ink`), pause bars (paused, `muted`), cup (break, `break`). Menu bar: running and break glyphs are coloured, idle is a template image.
 
 ## Surfaces
 
 ### Mac popover (width 300, padding 20)
 
 Top to bottom:
-1. Phase line (`phase` style) with the Source tag at the right when an agent started the block (small `ink-muted` text "by claude").
+1. Phase line (`heading`) with the Source tag at the right when an agent started the block (small `muted` text "by claude").
 2. Countdown, 110 pt serif at most, left-aligned, as wide as the popover allows.
 3. The rule, 3 pt, 12 pt below the digits.
-4. Label field: no box, 1 pt `hairline` underline, placeholder "What are you working on?".
-5. Primary button, full width, 44 pt tall, radius 10: idle shows "Start focus · 25 min" in `focus` fill with `on-focus` text; running shows "Pause" in `ink` fill (paper text); paused shows "Resume" in `ink` fill. The idle kind picker is a text segmented control above it (Focus / Short / Long).
-6. Secondary row: four text-and-symbol buttons, no fills: `+5`, `Skip`, `Reset`, `Stop`, each `ink`; Reset and Stop use `ink-muted`. Stop asks no confirmation.
-7. Footer: hairline, then "Today" with the total in `numeral` style, and icon buttons for Stats, Settings, Quit at the right.
+4. Label field: no box, 1 pt `line` underline, placeholder "What are you working on?".
+5. Primary button, full width, 44 pt tall, radius 10: idle shows "Start focus · 25 min" in `accent` fill with `on-accent` text; running shows "Pause" in `ink` fill (paper text); paused shows "Resume" in `ink` fill. The idle kind picker is a text segmented control above it (Focus / Short / Long).
+6. Secondary row: four text-and-symbol buttons, no fills: `+5`, `Skip`, `Reset`, `Stop`, each `ink`; Reset and Stop use `muted`. Stop asks no confirmation.
+7. Footer: a thin line, then "Today" with the total in `numeral` style, and icon buttons for Stats, Settings, Quit at the right.
 
 ### Mac menu bar item
 
@@ -87,44 +90,44 @@ Glyph plus `mm:ss` in the menu bar's system font, monospaced digits. Idle: glyph
 
 ### iPhone Timer screen
 
-Large title style top-left "Pomo" is not shown; instead the phase line sits at the top margin. Countdown 144 pt serif at most, left-aligned and as wide as the screen allows, at about one third of the screen height, the 4 pt rule under it, then the label field, then the primary button (52 pt), then the secondary row as four equal text buttons. Footer line with today's total and the sync status in `secondary`. Standard system tab bar (Timer, Stats, Devices, Settings), tinted `ink`, selected item `focus` only while a focus block runs, otherwise `ink`.
+Large title style top-left "Pomo" is not shown; instead the phase line sits at the top margin. Countdown 144 pt serif at most, left-aligned and as wide as the screen allows, at about one third of the screen height, the 4 pt rule under it, then the label field, then the primary button (52 pt), then the secondary row as four equal text buttons. Footer line with today's total and the sync status in `small`. Standard system tab bar (Timer, Stats, Devices, Settings), tinted `ink`, selected item `accent` only while a focus block runs, otherwise `ink`.
 
 ### Stats (both platforms)
 
-Three figures in a row (Today, Week, Streak) in the `figure` size over `secondary` captions, no card backgrounds. Bars per day drawn in `ink` (today in `focus`), baseline `hairline`. Ranked labels as a plain list with the time right-aligned in `numeral`.
+Three figures in a row (Today, Week, Streak) in the `figure` size over `small` captions, no card backgrounds. Bars per day drawn in `ink` (today in `accent`), baseline `line`. Ranked labels as a plain list with the time right-aligned in `numeral`.
 
 ### List of signed blocks (both platforms)
 
-Finished focus blocks, newest first. Each row has a thin line above it, then the start time in `ink-muted`, the label with the signature under it, and the length in `numeral` at the right. A block without a label says "No label". A block that was skipped or stopped says so in a word after its length. With no blocks, one plain sentence says what will appear. At accessibility text sizes a row becomes a column.
+Finished focus blocks, newest first. Each row has a thin line above it, then the start time in `muted`, the label with the signature under it, and the length in `numeral` at the right. A block without a label says "No label". A block that was skipped or stopped says so in a word after its length. With no blocks, one plain sentence says what will appear. At accessibility text sizes a row becomes a column.
 
 ### Week picture (both platforms)
 
 Seven days ending today, side by side, with one hour axis for all of them. The axis runs from the earliest to the latest block of the week in whole hours, at least five. A block is drawn from its start to its end on the clock, so its height includes pauses; its focused time is said in words. A block over midnight is split between its two days. The totals above the days are the Daemon's: a block counts on the day it started, and a live block only up to its last pause or resume.
 
-- **Yours:** solid `ink`, nearly square corners (2), label in `paper`.
-- **An agent's:** `paper-raised` with an `ink` outline, a striped left edge, corners of 8, label in `ink`, and the agent's name in the form of the signature. Too low for an outline, it is stripes alone.
-- **Running:** outlined in `focus` to its planned end and filled up to now, solid or striped by the same rule. Its words stand under it.
-- **Now:** a `focus` line across today, wider than the blocks. It is left out when now lies outside the axis.
+- **Yours:** solid `ink`, nearly square corners (2), label in `ground`.
+- **An agent's:** `raised` with an `ink` outline, a striped left edge, corners of 8, label in `ink`, and the agent's name in the form of the signature. Too low for an outline, it is stripes alone.
+- **Running:** outlined in `accent` to its planned end and filled up to now, solid or striped by the same rule. Its words stand under it.
+- **Now:** an `accent` line across today, wider than the blocks. It is left out when now lies outside the axis.
 
-Words appear as the height allows: label and name, then the label alone, then none. The tooltip on the Mac and the VoiceOver label always give everything: label, signature, day, start, end, focused time and how it ended. Hour lines are `hairline`. No vertical lines, no cells, no empty days ahead: it is a record, not a calendar.
+Words appear as the height allows: label and name, then the label alone, then none. The tooltip on the Mac and the VoiceOver label always give everything: label, signature, day, start, end, focused time and how it ended. Hour lines are `line`. No vertical lines, no cells, no empty days ahead: it is a record, not a calendar.
 
-Two densities. `full`, for a window: day names with totals, and words in the blocks. `small`, for iPhone at about 345 points: shapes only, and a tap on a day selects it (a target at least 44 wide; the selected day gets a bar under its name and a `paper-raised` ground).
+Two densities. `full`, for a window: day names with totals, and words in the blocks. `small`, for iPhone at about 345 points: shapes only, and a tap on a day selects it (a target at least 44 wide; the selected day gets a bar under its name and a `raised` ground).
 
 ### Settings and Devices
 
-System grouped form on `paper`, rows on `paper-raised`. The pairing QR is always black on white with a 4-module quiet zone, inside a `paper-raised` panel.
+System grouped form on `ground`, rows on `raised`. The pairing QR is always black on white with a 4-module quiet zone, inside a `raised` panel.
 
 ### Live Activity and widgets (iPhone)
 
-Lock Screen: `ink` (dark) background in both appearances, countdown in the bold serif at 56 pt in paper colour, a 3 pt `focus` rule, label in `ink-muted`. On that ground the light `ink-muted` (3.1:1) and `break` fall below 4.5:1, so the label, the rule and the glyph use the dark-appearance `ink-muted`, `focus` and `break`. The system draws the running rule (`ProgressView(timerInterval:)`) and gives it rounded ends; the paused rule is square. Dynamic Island compact: glyph and `mm:ss`; expanded: the Lock Screen layout. Home widget: today's focus total in the `figure` size on `paper`, a vermilion dot when a block is running.
+Lock Screen: the dark `ground` in both appearances, countdown in the bold serif at 56 pt in the dark `ink`, a 3 pt `accent` rule, label in `muted`. Every colour on it is the dark one, whatever the system's appearance. The system draws the running rule (`ProgressView(timerInterval:)`) and gives it rounded ends; the paused rule is square. Dynamic Island compact: glyph and `mm:ss`; expanded: the Lock Screen layout. Home widget: today's focus total in the `figure` size on `ground`, a vermilion dot when a block is running.
 
 ## Accessibility
 
 - All controls labelled for VoiceOver. The countdown is announced on pause, resume and end, not every second.
 - 44 pt minimum touch targets on iPhone.
-- Contrast: `ink` on `paper` and on `paper-raised`, `ink-muted` on both, and `on-focus` on `focus` all at least 4.5:1 (verify programmatically in a test).
+- Contrast: `ink` on `ground` and on `raised`, `muted`, `break` and `danger` on both, and `on-accent` on `accent` all at least 4.5:1; `accent` as a shape or line on `ground` and `raised` at least 3:1 (the `contrast` list of `spec/tokens.json`).
 - Dynamic Type on iPhone: text follows the text styles. The countdown already fills the width, so it does not grow; the few words inside the week picture stop at xLarge, and VoiceOver has them in full.
-- Reduce Motion, Increase Contrast (hairlines become `ink-muted`; outlines, stripes and the line for now in the week picture get thicker), and both appearances supported.
+- Reduce Motion, Increase Contrast (thin lines become `muted`; outlines, stripes and the line for now in the week picture get thicker), and both appearances supported.
 
 ## Not in the design
 

@@ -36,9 +36,9 @@ private func glyph(_ c: LiveActivityContent) -> String {
     c.paused ? Glyph.paused.symbol : (c.kind.isBreak ? Glyph.breakTime.symbol : Glyph.focus.symbol)
 }
 
-/// Rule and glyph colour on the `ink` ground: `focus` or `break`, `ink-muted` while paused.
+/// Rule and glyph colour on the dark ground: `accent` or `break`, `muted` while paused.
 private func accent(_ c: LiveActivityContent) -> Color {
-    c.paused ? ActivityPalette.muted : ActivityPalette.accent(for: c.kind)
+    c.paused ? ActivityPalette.muted : ActivityPalette.tint(for: c.kind)
 }
 
 /// `mm:ss` from the system while running, the frozen value while paused, and "Done" once stale.
@@ -61,9 +61,9 @@ private struct PhaseTitle: View {
     var content: LiveActivityContent
 
     var body: some View {
-        HStack(spacing: Tokens.Spacing.s) {
+        HStack(spacing: Tokens.space2) {
             Image(systemName: glyph(content)).imageScale(.small).foregroundStyle(accent(content)).accessibilityHidden(true)
-            Text(content.phaseName).pomoFont(.secondary, weight: .semibold).foregroundStyle(ActivityPalette.text)
+            Text(content.phaseName).font(Tokens.smallFont.weight(.semibold)).foregroundStyle(ActivityPalette.ink)
         }
     }
 }
@@ -78,12 +78,12 @@ private struct LiveRule: View {
             if content.paused {
                 RuleBar(
                     fraction: content.remainingFraction(at: 0), tint: accent(content),
-                    track: Tokens.color("hairline", .dark), height: Tokens.Rule.heightPopover)
+                    track: ActivityPalette.line, height: Tokens.rulePopoverSize)
             } else {
                 ProgressView(timerInterval: content.interval, countsDown: true) { EmptyView() } currentValueLabel: { EmptyView() }
                     .progressViewStyle(.linear)
                     .tint(accent(content))
-                    .frame(height: Tokens.Rule.heightPopover)
+                    .frame(height: Tokens.rulePopoverSize)
             }
         }
         .accessibilityHidden(true)
@@ -95,16 +95,16 @@ private struct ActivityBody: View {
     var isStale: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
+        VStack(alignment: .leading, spacing: Tokens.space1) {
             CountdownText(content: content, isStale: isStale)
                 .font(CountdownNumerals.Style.activity.font)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
-                .foregroundStyle(ActivityPalette.text)
+                .foregroundStyle(ActivityPalette.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
             LiveRule(content: content)
             if let label = content.label {
-                Text(label).pomoFont(.secondary).foregroundStyle(ActivityPalette.muted).lineLimit(1)
+                Text(label).font(Tokens.smallFont).foregroundStyle(ActivityPalette.muted).lineLimit(1)
             }
         }
     }
@@ -115,13 +115,13 @@ private struct LockScreenView: View {
     var isStale: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
+        VStack(alignment: .leading, spacing: Tokens.space1) {
             PhaseTitle(content: content)
             ActivityBody(content: content, isStale: isStale)
         }
-        .padding(Tokens.Spacing.l)
+        .padding(Tokens.space4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .activityBackgroundTint(ActivityPalette.ground)
-        .activitySystemActionForegroundColor(ActivityPalette.text)
+        .activitySystemActionForegroundColor(ActivityPalette.ink)
     }
 }

@@ -1,161 +1,77 @@
 import SwiftUI
 
-/// Design tokens of "Paper and ink". Mirrors `spec/tokens.json`; `TokensTests` fails if they drift.
+/// Made from spec/tokens.json by checks/lib/tokens-write. Do not edit.
 public enum Tokens {
-    public struct ColorPair: Equatable, Sendable {
-        public let light: String
-        public let dark: String
-    }
+    public static let ground = Color(light: 0xf5f0e6ff, dark: 0x14110fff)
+    public static let raised = Color(light: 0xfffdf8ff, dark: 0x1e1a17ff)
+    public static let ink = Color(light: 0x1b1613ff, dark: 0xf3ede2ff)
+    public static let muted = Color(light: 0x6f655bff, dark: 0xa39789ff)
+    public static let line = Color(
+        light: 0x1b161320, dark: 0xf3ede226, strong: (0x6f655bff, 0xa39789ff))
+    public static let accent = Color(light: 0xd63a22ff, dark: 0xff6a4dff)
+    public static let onAccent = Color(light: 0xffffffff, dark: 0x14110fff)
+    public static let `break` = Color(light: 0x4d5b6bff, dark: 0x8fa3b8ff)
+    public static let danger = Color(light: 0xa12a1bff, dark: 0xe5806cff)
+    public static let displayFont = Font.largeTitle
+    public static let titleFont = Font.title2
+    public static let headingFont = Font.headline
+    public static let bodyFont = Font.body
+    public static let smallFont = Font.subheadline
+    public static let space1: CGFloat = 4
+    public static let space2: CGFloat = 8
+    public static let space3: CGFloat = 12
+    public static let space4: CGFloat = 16
+    public static let space5: CGFloat = 24
+    public static let space6: CGFloat = 40
+    public static let controlRadius: CGFloat = 10
+    public static let surfaceRadius: CGFloat = 14
+    public static let countdownPopoverSize: CGFloat = 110
+    public static let countdownPhoneSize: CGFloat = 144
+    public static let countdownActivitySize: CGFloat = 56
+    public static let figureSize: CGFloat = 28
+    public static let rulePopoverSize: CGFloat = 3
+    public static let rulePhoneSize: CGFloat = 4
+    public static let press = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.1)
+    public static let enter = Animation.timingCurve(0.23, 1, 0.32, 1, duration: 0.2)
+}
 
-    /// Keyed by the names in `spec/tokens.json`.
-    public static let colors: [String: ColorPair] = [
-        "paper": .init(light: "#F5F0E6", dark: "#14110F"),
-        "paper-raised": .init(light: "#FFFDF8", dark: "#1E1A17"),
-        "ink": .init(light: "#1B1613", dark: "#F3EDE2"),
-        "ink-muted": .init(light: "#6F655B", dark: "#A39789"),
-        "focus": .init(light: "#D63A22", dark: "#FF6A4D"),
-        "on-focus": .init(light: "#FFFFFF", dark: "#14110F"),
-        "break": .init(light: "#4D5B6B", dark: "#8FA3B8"),
-        "danger": .init(light: "#A12A1B", dark: "#E5806C"),
-        "hairline": .init(light: "#1B161320", dark: "#F3EDE226"),
-    ]
+#if os(macOS)
+    private typealias PlatformColor = NSColor
+#else
+    private typealias PlatformColor = UIColor
+#endif
 
-    /// Only the sizes that are our own. Everything else uses Apple's text styles (`TypeRole`).
-    public enum TypeSize {
-        public static let countdownPopover: CGFloat = 110
-        public static let countdownPhone: CGFloat = 144
-        public static let countdownActivity: CGFloat = 56
-        /// Totals in Statistics.
-        public static let figure: CGFloat = 28
-    }
-
-    /// Keyed by the names in `spec/tokens.json`.
-    public static let typeSizes: [String: Double] = [
-        "countdown-popover": 110, "countdown-phone": 144, "countdown-activity": 56, "figure": 28,
-    ]
-
-    public enum Spacing {
-        public static let xs: CGFloat = 4
-        public static let s: CGFloat = 8
-        public static let m: CGFloat = 12
-        public static let l: CGFloat = 16
-        public static let xl: CGFloat = 24
-        public static let xxl: CGFloat = 40
-        /// Screen margin on iPhone.
-        public static let phoneMargin: CGFloat = 24
-        /// Padding inside the Mac popover.
-        public static let popoverPadding: CGFloat = 20
-    }
-
-    public static let spacing: [Double] = [4, 8, 12, 16, 24, 40]
-
-    public enum Radius {
-        public static let control: CGFloat = 10
-        public static let surface: CGFloat = 14
-    }
-
-    public static let radii: [String: Double] = ["control": 10, "surface": 14]
-
-    public enum Rule {
-        public static let heightPopover: CGFloat = 3
-        public static let heightPhone: CGFloat = 4
-    }
-
-    public static let ruleHeights: [String: Double] = ["height-popover": 3, "height-phone": 4]
-
-    /// Parses `#RRGGBB` or `#RRGGBBAA` into 0...1 components.
-    public static func rgba(hex: String) -> (r: Double, g: Double, b: Double, a: Double)? {
-        var s = hex
-        if s.hasPrefix("#") { s.removeFirst() }
-        guard s.count == 6 || s.count == 8, let v = UInt64(s, radix: 16) else { return nil }
-        if s.count == 6 {
-            return (Double((v >> 16) & 0xFF) / 255, Double((v >> 8) & 0xFF) / 255, Double(v & 0xFF) / 255, 1)
-        }
-        return (
-            Double((v >> 24) & 0xFF) / 255, Double((v >> 16) & 0xFF) / 255,
-            Double((v >> 8) & 0xFF) / 255, Double(v & 0xFF) / 255
-        )
-    }
-
-    public static func color(_ name: String, _ scheme: ColorScheme) -> Color {
-        guard let pair = colors[name], let c = rgba(hex: scheme == .dark ? pair.dark : pair.light) else {
-            return .clear
-        }
-        return Color(cgColor: CGColor(colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!, components: [c.r, c.g, c.b, c.a])!)
-    }
-
-    /// WCAG 2.x relative luminance of an opaque sRGB colour.
-    public static func luminance(_ c: (r: Double, g: Double, b: Double)) -> Double {
-        func lin(_ v: Double) -> Double { v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
-        return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)
-    }
-
-    /// WCAG contrast ratio, 1...21, of two opaque `#RRGGBB` colours; nil if either does not parse.
-    public static func contrast(_ a: String, _ b: String) -> Double? {
-        guard let x = rgba(hex: a), let y = rgba(hex: b) else { return nil }
-        let la = luminance((x.r, x.g, x.b)), lb = luminance((y.r, y.g, y.b))
-        return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+extension Color {
+    fileprivate init(light: UInt32, dark: UInt32, strong: (light: UInt32, dark: UInt32)? = nil) {
+        let strong = strong ?? (light, dark)
+        #if os(macOS)
+            self.init(
+                nsColor: NSColor(name: nil) { @Sendable appearance in
+                    let best = appearance.bestMatch(from: [
+                        .aqua, .darkAqua, .accessibilityHighContrastAqua,
+                        .accessibilityHighContrastDarkAqua,
+                    ])
+                    switch best {
+                    case .darkAqua: return NSColor(rgba: dark)
+                    case .accessibilityHighContrastAqua: return NSColor(rgba: strong.light)
+                    case .accessibilityHighContrastDarkAqua: return NSColor(rgba: strong.dark)
+                    default: return NSColor(rgba: light)
+                    }
+                })
+        #else
+            self.init(
+                uiColor: UIColor { @Sendable traits in
+                    let pair = traits.accessibilityContrast == .high ? strong : (light, dark)
+                    return UIColor(rgba: traits.userInterfaceStyle == .dark ? pair.1 : pair.0)
+                })
+        #endif
     }
 }
 
-/// Resolved palette for one colour scheme. Increase Contrast turns hairlines into `ink-muted`.
-public struct Theme: Sendable {
-    public let scheme: ColorScheme
-    public let highContrast: Bool
-
-    public init(_ scheme: ColorScheme, contrast: ColorSchemeContrast = .standard) {
-        self.scheme = scheme
-        self.highContrast = contrast == .increased
+extension PlatformColor {
+    nonisolated fileprivate convenience init(rgba: UInt32) {
+        self.init(
+            red: CGFloat(rgba >> 24) / 255, green: CGFloat(rgba >> 16 & 0xFF) / 255,
+            blue: CGFloat(rgba >> 8 & 0xFF) / 255, alpha: CGFloat(rgba & 0xFF) / 255)
     }
-
-    public var paper: Color { Tokens.color("paper", scheme) }
-    public var paperRaised: Color { Tokens.color("paper-raised", scheme) }
-    public var ink: Color { Tokens.color("ink", scheme) }
-    public var inkMuted: Color { Tokens.color("ink-muted", scheme) }
-    public var focus: Color { Tokens.color("focus", scheme) }
-    public var breakAccent: Color { Tokens.color("break", scheme) }
-    public var danger: Color { Tokens.color("danger", scheme) }
-    public var hairline: Color { highContrast ? inkMuted : Tokens.color("hairline", scheme) }
-
-    /// Text on a `focus` fill.
-    public var onFocus: Color { Tokens.color("on-focus", scheme) }
-
-    /// Text on an `ink` fill.
-    public var onInk: Color { paper }
-
-    public func accent(for kind: Kind) -> Color { kind == .focus ? focus : breakAccent }
-
-    /// Rule and glyph colour for a Timer: `focus` while a focus block runs, `break` for a running break,
-    /// `ink-muted` while paused, `ink` when idle.
-    public func phaseTint(_ countdown: Countdown) -> Color {
-        switch countdown.status {
-        case .idle: ink
-        case .paused: inkMuted
-        case .running: accent(for: countdown.kind ?? .focus)
-        }
-    }
-}
-
-/// The Live Activity and Dynamic Island are `ink` in both appearances, so their text and rule colours come
-/// from fixed tokens rather than the current appearance: the light `ink` as ground, light `paper` for text, and
-/// the dark variants of `ink-muted`, `focus` and `break` (the light ones fall below 4.5:1 on that ground).
-public enum ActivityPalette {
-    public static let ground = Tokens.color("ink", .light)
-    public static let text = Tokens.color("paper", .light)
-    public static let muted = Tokens.color("ink-muted", .dark)
-    public static let focus = Tokens.color("focus", .dark)
-    public static let breakAccent = Tokens.color("break", .dark)
-
-    public static let groundHex = Tokens.colors["ink"]!.light
-    public static let textHex = Tokens.colors["paper"]!.light
-    public static let mutedHex = Tokens.colors["ink-muted"]!.dark
-    public static let focusHex = Tokens.colors["focus"]!.dark
-    public static let breakHex = Tokens.colors["break"]!.dark
-
-    public static func accent(for kind: Kind) -> Color { kind == .focus ? focus : breakAccent }
-}
-
-public extension EnvironmentValues {
-    /// The palette for the current colour scheme and contrast setting.
-    var pomoTheme: Theme { Theme(colorScheme, contrast: colorSchemeContrast) }
 }

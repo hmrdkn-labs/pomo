@@ -3,7 +3,6 @@ import SwiftUI
 /// Finished blocks as a signed page: start time, label, signature, length, with a thin line above each.
 public struct SignedBlockList: View {
     var blocks: [Block]
-    @Environment(\.pomoTheme) private var theme
     @Environment(\.locale) private var locale
     @Environment(\.timeZone) private var timeZone
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -16,26 +15,26 @@ public struct SignedBlockList: View {
     public var body: some View {
         if blocks.isEmpty {
             Text(Self.emptyText)
-                .pomoFont(.body)
-                .foregroundStyle(theme.inkMuted)
+                .font(Tokens.bodyFont)
+                .foregroundStyle(Tokens.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else if typeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: Self.rowPadding) {
                 ForEach(blocks) { block in
                     Hairline()
-                    VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
+                    VStack(alignment: .leading, spacing: Tokens.space1) {
                         time(block)
                         label(block).lineLimit(3)
                         SignatureLine(source: block.source)
-                        HStack(alignment: .firstTextBaseline, spacing: Tokens.Spacing.s) { length(block) }
+                        HStack(alignment: .firstTextBaseline, spacing: Tokens.space2) { length(block) }
                     }
                     .modifier(Spoken(text: spoken(block)))
                 }
             }
         } else {
             // A grid, so the times share one width whatever the clock format is.
-            Grid(alignment: .topLeading, horizontalSpacing: Tokens.Spacing.m, verticalSpacing: Self.rowPadding) {
+            Grid(alignment: .topLeading, horizontalSpacing: Tokens.space3, verticalSpacing: Self.rowPadding) {
                 ForEach(blocks) { block in
                     Hairline()
                     GridRow(alignment: .firstTextBaseline) {
@@ -56,24 +55,24 @@ public struct SignedBlockList: View {
     }
 
     #if os(macOS)
-    private static let rowPadding = Tokens.Spacing.s
+    private static let rowPadding = Tokens.space2
     #else
     private static let rowPadding: CGFloat = 10
     #endif
 
     private func time(_ block: Block) -> some View {
         Text(clockTime(ms: block.startedMs, timeZone: timeZone, locale: locale))
-            .pomoFont(.body).monospacedDigit().foregroundStyle(theme.inkMuted)
+            .font(Tokens.bodyFont).monospacedDigit().foregroundStyle(Tokens.muted)
     }
 
     private func label(_ block: Block) -> some View {
-        Text(verbatim: block.displayLabel).pomoFont(.body).foregroundStyle(theme.ink)
+        Text(verbatim: block.displayLabel).font(Tokens.bodyFont).foregroundStyle(Tokens.ink)
     }
 
     @ViewBuilder private func length(_ block: Block) -> some View {
-        Text(formatDuration(ms: block.elapsedMs)).pomoFont(.numeral).foregroundStyle(theme.ink)
+        Text(formatDuration(ms: block.elapsedMs)).font(.numeral).foregroundStyle(Tokens.ink)
         if let word = block.endedEarlyWord {
-            Text(word).pomoFont(.secondary).foregroundStyle(theme.inkMuted)
+            Text(word).font(Tokens.smallFont).foregroundStyle(Tokens.muted)
         }
     }
 

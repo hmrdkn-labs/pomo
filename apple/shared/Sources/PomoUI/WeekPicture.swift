@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The last seven days as true time: every focus block from its start to its end, on one hour axis.
 /// A block of yours is solid ink. A block an agent started has a striped edge, rounder corners and the agent's name.
-/// The running block and the line for now are `focus`. It fills the size it is given, on a `paper` ground.
+/// The running block and the line for now are `accent`. It fills the size it is given, on a `ground` ground.
 public struct WeekPicture: View {
     public enum Density: Sendable {
         /// The Mac window: words in the blocks and a total for each day.
@@ -50,7 +50,7 @@ private struct WeekCanvas: View {
     var layout: WeekLayout
     var density: WeekPicture.Density
     @Binding var selection: String?
-    @Environment(\.pomoTheme) private var theme
+    @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.locale) private var locale
 
     static let emptyText = "Focus blocks that you or an agent start are drawn here, at the time they happened."
@@ -76,8 +76,8 @@ private struct WeekCanvas: View {
                 if !layout.segments.isEmpty { hourLines(plot) }  // above the ground of a selected day
                 if layout.segments.isEmpty {
                     Text(Self.emptyText)
-                        .pomoFont(.body)
-                        .foregroundStyle(theme.inkMuted)
+                        .font(Tokens.bodyFont)
+                        .foregroundStyle(Tokens.muted)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 320)
                         .frame(width: geo.size.width, height: plot.height)
@@ -106,12 +106,12 @@ private struct WeekCanvas: View {
         let marks = layout.hours.filter { ($0 - layout.hours.lowerBound) % step == 0 }
         return ForEach(marks, id: \.self) { hour in
             let y = plot.minY + plot.height * layout.fraction(Int64(hour) * 3_600_000)
-            Rectangle().fill(theme.hairline)
+            Rectangle().fill(Tokens.line)
                 .frame(width: plot.width, height: 1)
                 .offset(x: plot.minX, y: y - 0.5)
             Text(words.hour(hour, short: density == .small))
                 .font(.caption2).monospacedDigit()
-                .foregroundStyle(theme.inkMuted)
+                .foregroundStyle(Tokens.muted)
                 .lineLimit(1)
                 .fixedSize()
                 .frame(width: plot.minX - 6, height: 16, alignment: .trailing)
@@ -127,8 +127,8 @@ private struct WeekCanvas: View {
         switch density {
         case .full:
             VStack(alignment: .leading, spacing: 0) {
-                Text(words.dayTitle(i)).pomoFont(.body, weight: .semibold).foregroundStyle(theme.ink)
-                Text(formatDuration(ms: day.focusMs)).pomoFont(.secondary).monospacedDigit().foregroundStyle(theme.inkMuted)
+                Text(words.dayTitle(i)).font(Tokens.bodyFont.weight(.semibold)).foregroundStyle(Tokens.ink)
+                Text(formatDuration(ms: day.focusMs)).font(Tokens.smallFont).monospacedDigit().foregroundStyle(Tokens.muted)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.7)
@@ -142,14 +142,14 @@ private struct WeekCanvas: View {
                 VStack(spacing: 0) {
                     Text(words.weekday(i)).font(.caption).fontWeight(selected || i == 6 ? .semibold : .regular)
                     Text(words.dayNumber(i)).font(.caption).monospacedDigit().fontWeight(selected ? .semibold : .regular)
-                    Rectangle().fill(selected ? theme.ink : .clear).frame(height: 2).padding(.horizontal, 6).padding(.top, 3)
+                    Rectangle().fill(selected ? Tokens.ink : .clear).frame(height: 2).padding(.horizontal, 6).padding(.top, 3)
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .foregroundStyle(selected || i == 6 ? theme.ink : theme.inkMuted)
+                .foregroundStyle(selected || i == 6 ? Tokens.ink : Tokens.muted)
                 .padding(.top, 4)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .background(selected ? theme.paperRaised : .clear)
+                .background(selected ? Tokens.raised : .clear)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -198,9 +198,9 @@ private struct WeekCanvas: View {
 
     @ViewBuilder private func nowLine(_ plot: CGRect, column: CGFloat) -> some View {
         if let now = layout.nowMs {
-            let height: CGFloat = theme.highContrast ? 4 : (density == .full ? 3 : 2)
+            let height: CGFloat = contrast == .increased ? 4 : (density == .full ? 3 : 2)
             // Wider than the blocks on both sides, so it is known by its form as well as its colour.
-            Rectangle().fill(theme.focus)
+            Rectangle().fill(Tokens.accent)
                 .frame(width: column + 2, height: height)
                 .offset(x: plot.minX + column * 6 - 2, y: plot.minY + plot.height * layout.fraction(now) - height / 2)
                 .allowsHitTesting(false)
@@ -246,40 +246,40 @@ private struct BlockDrawing: View {
     var elapsed: Double
     var height: CGFloat
     var lines: BlockLines
-    @Environment(\.pomoTheme) private var theme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     private var isAgent: Bool { segment.block.block.starter.isAgent }
-    private var line: CGFloat { theme.highContrast ? 2 : 1.5 }
+    private var line: CGFloat { contrast == .increased ? 2 : 1.5 }
     private static let band: CGFloat = 7
 
     var body: some View {
         let shape = outline
         if segment.block.isRunning {
             ZStack(alignment: .top) {
-                theme.paperRaised
+                Tokens.raised
                 Group {
-                    if isAgent { Hatch(line: line).fill(theme.focus) } else { Rectangle().fill(theme.focus) }
+                    if isAgent { Hatch(line: line).fill(Tokens.accent) } else { Rectangle().fill(Tokens.accent) }
                 }
                 .frame(height: height * elapsed)
                 .clipped()
             }
             .clipShape(shape)
-            .overlay(shape.strokeBorder(theme.focus, lineWidth: line))
+            .overlay(shape.strokeBorder(Tokens.accent, lineWidth: line))
         } else if !isAgent {
-            shape.fill(theme.ink)
-                .overlay(alignment: .topLeading) { text(theme.onInk).padding(.horizontal, 5) }
+            shape.fill(Tokens.ink)
+                .overlay(alignment: .topLeading) { text(Tokens.ground).padding(.horizontal, 5) }
                 .clipShape(shape)
         } else if height < 7 {
             // Too low for an outline with something inside it: stripes alone, still not solid.
-            Hatch(line: line).fill(theme.ink).clipShape(shape)
+            Hatch(line: line).fill(Tokens.ink).clipShape(shape)
         } else {
             ZStack(alignment: .topLeading) {
-                theme.paperRaised
-                Hatch(line: line).fill(theme.ink).frame(width: Self.band).clipped()
-                text(theme.ink).padding(.leading, Self.band + 4).padding(.trailing, 3)
+                Tokens.raised
+                Hatch(line: line).fill(Tokens.ink).frame(width: Self.band).clipped()
+                text(Tokens.ink).padding(.leading, Self.band + 4).padding(.trailing, 3)
             }
             .clipShape(shape)
-            .overlay(shape.strokeBorder(theme.ink, lineWidth: line))
+            .overlay(shape.strokeBorder(Tokens.ink, lineWidth: line))
         }
     }
 
@@ -312,7 +312,6 @@ private struct RunningWords: View {
     var block: WeekBlock
     var until: String
     var room: CGFloat
-    @Environment(\.pomoTheme) private var theme
 
     var body: some View {
         let lines = Int(room / BlockLines.lineHeight)
@@ -323,8 +322,8 @@ private struct RunningWords: View {
                 if lines > 1 { StarterName(starter: block.block.starter) }
             }
             .font(.caption2)
-            .foregroundStyle(theme.ink)
-            .background(theme.paper)
+            .foregroundStyle(Tokens.ink)
+            .background(Tokens.ground)
         }
     }
 }

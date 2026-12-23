@@ -51,29 +51,28 @@ struct TodayFocusWidget: Widget {
 
 struct TodayFocusView: View {
     var entry: TodayEntry
-    @Environment(\.pomoTheme) private var theme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
-            HStack(spacing: Tokens.Spacing.s) {
-                Text("Focus today").pomoFont(.secondary, weight: .semibold).foregroundStyle(theme.inkMuted)
+        VStack(alignment: .leading, spacing: Tokens.space1) {
+            HStack(spacing: Tokens.space2) {
+                Text("Focus today").font(Tokens.smallFont.weight(.semibold)).foregroundStyle(Tokens.muted)
                 Spacer(minLength: 0)
                 if entry.running {
-                    Circle().fill(theme.focus).frame(width: 8, height: 8).accessibilityLabel("Timer running")
+                    Circle().fill(Tokens.accent).frame(width: 8, height: 8).accessibilityLabel("Timer running")
                 }
             }
             Spacer(minLength: 0)
             Text(entry.focusMs == 0 ? "0 min" : formatDuration(ms: entry.focusMs))
-                .pomoFigure()
-                .foregroundStyle(theme.ink)
+                .font(.figure)
+                .foregroundStyle(Tokens.ink)
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
             Text(entry.completed == 1 ? "1 block done" : "\(entry.completed) blocks done")
-                .pomoFont(.secondary)
-                .foregroundStyle(theme.inkMuted)
+                .font(Tokens.smallFont)
+                .foregroundStyle(Tokens.muted)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .containerBackground(theme.paper, for: .widget)
+        .containerBackground(Tokens.ground, for: .widget)
         .accessibilityElement(children: .combine)
     }
 }

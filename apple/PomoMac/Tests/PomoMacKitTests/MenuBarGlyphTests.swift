@@ -1,5 +1,6 @@
 import AppKit
 import PomoUI
+import SwiftUI
 import Testing
 @testable import PomoMacKit
 
@@ -32,10 +33,12 @@ import Testing
                 Int((channels[2] * 255).rounded()), Int((channels[3] * 255).rounded()))
     }
 
-    private func token(_ name: String, dark: Bool) throws -> (r: Int, g: Int, b: Int) {
-        let hex = try #require(Tokens.colors[name].map { dark ? $0.dark : $0.light })
-        let c = try #require(Tokens.rgba(hex: hex))
-        return (Int((c.r * 255).rounded()), Int((c.g * 255).rounded()), Int((c.b * 255).rounded()))
+    /// The token as it is in one appearance, 0...255.
+    private func value(of token: Color, dark: Bool) -> (r: Int, g: Int, b: Int) {
+        var environment = EnvironmentValues()
+        environment.colorScheme = dark ? .dark : .light
+        let c = token.resolve(in: environment)
+        return (Int((c.red * 255).rounded()), Int((c.green * 255).rounded()), Int((c.blue * 255).rounded()))
     }
 
     @Test func idleAndPausedAreTemplateImagesSoTheSystemTintsThem() {
@@ -45,14 +48,14 @@ import Testing
     }
 
     @Test(arguments: [false, true]) func focusAndBreakKeepTheirTokenColourInBothAppearances(dark: Bool) throws {
-        for (glyph, name) in [(Glyph.focus, "focus"), (.breakTime, "break")] {
+        for (glyph, token) in [(Glyph.focus, Tokens.accent), (.breakTime, Tokens.break)] {
             let image = MenuBarGlyph.image(for: glyph)
             #expect(!image.isTemplate, "a template image would be flattened to the menu bar's colour")
-            let want = try token(name, dark: dark)
+            let want = value(of: token, dark: dark)
             let got = try solid(of: image, dark: dark)
-            #expect(got.a > 250, "\(name) draws solid pixels")
+            #expect(got.a > 250, "\(glyph) draws solid pixels")
             #expect(abs(got.r - want.r) <= 6 && abs(got.g - want.g) <= 6 && abs(got.b - want.b) <= 6,
-                    "\(name) \(dark ? "dark" : "light"): got \(got), want \(want)")
+                    "\(glyph) \(dark ? "dark" : "light"): got \(got), want \(want)")
         }
     }
 }

@@ -6,7 +6,6 @@ public struct SignatureLine: View {
     var starter: Starter
     var style: Font.TextStyle
     var color: Color?
-    @Environment(\.pomoTheme) private var theme
 
     /// The size under a block in a list: 13 points on the Mac, 15 on iPhone.
     #if os(macOS)
@@ -27,7 +26,7 @@ public struct SignatureLine: View {
         }
         .font(.system(style, design: .serif).italic())
         .lineLimit(1)
-        .foregroundStyle(color ?? theme.ink)
+        .foregroundStyle(color ?? Tokens.ink)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(starter.phrase)
     }

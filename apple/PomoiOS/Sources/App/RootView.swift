@@ -3,7 +3,6 @@ import SwiftUI
 
 struct RootView: View {
     var model: AppModel
-    @Environment(\.pomoTheme) private var theme
 
     var body: some View {
         Group {
@@ -22,12 +21,12 @@ struct RootView: View {
                 }
             }
         }
-        .background(theme.paper.ignoresSafeArea())
-        .foregroundStyle(theme.ink)
-        .tint(theme.ink)
+        .background(Tokens.ground.ignoresSafeArea())
+        .foregroundStyle(Tokens.ink)
+        .tint(Tokens.ink)
     }
 
-    /// The tab bar tint is `ink`, and `focus` only while a focus block runs. Screen content keeps `ink`.
+    /// The tab bar tint is `ink`, and `accent` only while a focus block runs. Screen content keeps `ink`.
     private func tabs(_ services: Services) -> some View {
         let countdown = services.timer.countdown
         let focusRunning = countdown.status == .running && countdown.kind == .focus
@@ -45,22 +44,21 @@ struct RootView: View {
                 .screenChrome()
                 .tabItem { Label("Settings", systemImage: "gearshape") }
         }
-        .tint(focusRunning ? theme.focus : theme.ink)
+        .tint(focusRunning ? Tokens.accent : Tokens.ink)
     }
 }
 
 private struct ScreenChrome: ViewModifier {
-    @Environment(\.pomoTheme) private var theme
 
     func body(content: Content) -> some View {
         content
-            .tint(theme.ink)
-            .toolbarBackground(theme.paper, for: .tabBar)
+            .tint(Tokens.ink)
+            .toolbarBackground(Tokens.ground, for: .tabBar)
             .toolbarBackground(.visible, for: .tabBar)
     }
 }
 
 extension View {
-    /// Content tint `ink` and a flat `paper` tab bar.
+    /// Content tint `ink` and a flat `ground` tab bar.
     func screenChrome() -> some View { modifier(ScreenChrome()) }
 }

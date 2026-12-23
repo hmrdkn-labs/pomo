@@ -8,15 +8,14 @@ struct ShortcutRecorder: View {
     var model: ShortcutsModel
     @State private var recording = false
     @State private var monitor: Any?
-    @Environment(\.pomoTheme) private var theme
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: Tokens.Spacing.xs) {
-            HStack(spacing: Tokens.Spacing.s) {
+        VStack(alignment: .trailing, spacing: Tokens.space1) {
+            HStack(spacing: Tokens.space2) {
                 Button(action: toggle) {
                     Text(label)
                         .frame(minWidth: 96)
-                        .foregroundStyle(theme.ink)
+                        .foregroundStyle(Tokens.ink)
                 }
                 .accessibilityLabel("\(action.title) shortcut")
                 .accessibilityValue(model.combos[action]?.display ?? "none")
@@ -28,7 +27,7 @@ struct ShortcutRecorder: View {
                 }
             }
             if let e = model.errors[action] {
-                Text(e).pomoFont(.secondary).foregroundStyle(theme.danger).multilineTextAlignment(.trailing)
+                Text(e).font(Tokens.smallFont).foregroundStyle(Tokens.danger).multilineTextAlignment(.trailing)
             }
         }
         .onDisappear(perform: stop)

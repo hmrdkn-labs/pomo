@@ -7,10 +7,9 @@ import SwiftUI
 struct TimerScreen: View {
     var timer: TimerViewModel
     var sync: SyncCoordinator
-    @Environment(\.pomoTheme) private var theme
     @FocusState private var labelFocused: Bool
 
-    private var tint: Color { theme.phaseTint(timer.countdown) }
+    private var tint: Color { timer.countdown.tint }
 
     var body: some View {
         ScrollView {
@@ -21,12 +20,12 @@ struct TimerScreen: View {
                 case .online: content
                 }
             }
-            .padding(.horizontal, Tokens.Spacing.phoneMargin)
-            .padding(.top, Tokens.Spacing.xl)
-            .padding(.bottom, Tokens.Spacing.xl)
+            .padding(.horizontal, Tokens.space5)
+            .padding(.top, Tokens.space5)
+            .padding(.bottom, Tokens.space5)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(theme.paper.ignoresSafeArea())
+        .background(Tokens.ground.ignoresSafeArea())
         .onChange(of: timer.phaseName) { _, name in
             AccessibilityNotification.Announcement(name == "Completed" ? "Block completed" : name).post()
         }
@@ -45,36 +44,36 @@ struct TimerScreen: View {
         Color.clear.frame(height: 0).containerRelativeFrame(.vertical) { length, _ in length * 0.14 }
 
         CountdownNumerals(
-            countdownText, style: .phone, color: timer.countdown.status == .paused ? theme.inkMuted : theme.ink,
+            countdownText, style: .phone, color: timer.countdown.status == .paused ? Tokens.muted : Tokens.ink,
             spokenLabel: timer.accessibilityTime, identifier: "timer.countdown")
 
-        ProgressRule(countdown: timer.countdown, tint: tint, height: Tokens.Rule.heightPhone)
-            .padding(.top, Tokens.Spacing.m)
+        ProgressRule(countdown: timer.countdown, tint: tint, height: Tokens.rulePhoneSize)
+            .padding(.top, Tokens.space3)
 
         labelField
-            .padding(.top, Tokens.Spacing.xl)
+            .padding(.top, Tokens.space5)
 
         if timer.countdown.status == .idle {
             Picker("Next block", selection: Binding(get: { timer.effectiveKind }, set: { timer.kindOverride = $0 })) {
                 ForEach(Kind.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
-            .padding(.top, Tokens.Spacing.l)
+            .padding(.top, Tokens.space4)
             if let last = timer.lastBlockSummary {
-                Text(last).pomoFont(.secondary).foregroundStyle(theme.inkMuted)
-                    .padding(.top, Tokens.Spacing.s)
+                Text(last).font(Tokens.smallFont).foregroundStyle(Tokens.muted)
+                    .padding(.top, Tokens.space2)
             }
         }
 
         controls
-            .padding(.top, Tokens.Spacing.l)
+            .padding(.top, Tokens.space4)
 
         if let error = timer.lastError {
-            Text(error).pomoFont(.secondary).foregroundStyle(theme.danger)
-                .padding(.top, Tokens.Spacing.m)
+            Text(error).font(Tokens.smallFont).foregroundStyle(Tokens.danger)
+                .padding(.top, Tokens.space3)
         }
         footer
-            .padding(.top, Tokens.Spacing.xl)
+            .padding(.top, Tokens.space5)
     }
 
     /// Live: the remaining time. Idle: the length the next block will have.
@@ -88,7 +87,7 @@ struct TimerScreen: View {
             .submitLabel(.done)
             .onSubmit { Task { await timer.commitLabel() } }
             .onChange(of: labelFocused) { _, focused in if !focused { Task { await timer.commitLabel() } } }
-            .pomoFont(.body)
+            .font(Tokens.bodyFont)
             .underlineField()
             .frame(minHeight: 44)
             .accessibilityLabel("Label")
@@ -97,7 +96,7 @@ struct TimerScreen: View {
     // MARK: Controls
 
     @ViewBuilder private var controls: some View {
-        VStack(spacing: Tokens.Spacing.m) {
+        VStack(spacing: Tokens.space3) {
             switch timer.countdown.status {
             case .idle:
                 primary(
@@ -137,46 +136,46 @@ struct TimerScreen: View {
     // MARK: States and footer
 
     private func offline(_ message: String) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
-            PhaseLine(glyph: .offline, title: "Offline", tint: theme.danger)
-            Text("The timer is not available").pomoFont(.body, weight: .semibold)
-            Text(message).pomoFont(.secondary).foregroundStyle(theme.inkMuted)
+        VStack(alignment: .leading, spacing: Tokens.space3) {
+            PhaseLine(glyph: .offline, title: "Offline", tint: Tokens.danger)
+            Text("The timer is not available").font(Tokens.bodyFont.weight(.semibold))
+            Text(message).font(Tokens.smallFont).foregroundStyle(Tokens.muted)
             primary("Retry", .ink) { timer.retry() }
         }
-        .padding(.top, Tokens.Spacing.xxl)
+        .padding(.top, Tokens.space6)
     }
 
     private var footer: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
-            Hairline().padding(.bottom, Tokens.Spacing.s)
+        VStack(alignment: .leading, spacing: Tokens.space1) {
+            Hairline().padding(.bottom, Tokens.space2)
             // One line when it fits; at the largest Dynamic Type sizes the completed count drops to its own line.
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: Tokens.Spacing.s) {
+                HStack(alignment: .firstTextBaseline, spacing: Tokens.space2) {
                     todayTotal
                     completedCount(prefix: "· ").fixedSize()
                 }
-                VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
+                VStack(alignment: .leading, spacing: Tokens.space1) {
                     todayTotal
                     completedCount(prefix: "")
                 }
             }
             .accessibilityElement(children: .combine)
             Text(syncLine)
-                .pomoFont(.secondary)
-                .foregroundStyle(sync.lastError == nil ? theme.inkMuted : theme.danger)
+                .font(Tokens.smallFont)
+                .foregroundStyle(sync.lastError == nil ? Tokens.muted : Tokens.danger)
         }
     }
 
     private var todayTotal: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Tokens.Spacing.s) {
-            Text("Today").pomoFont(.secondary).foregroundStyle(theme.inkMuted)
-            Text(formatDuration(ms: timer.today.focusMs)).pomoFont(.numeral).foregroundStyle(theme.ink)
+        HStack(alignment: .firstTextBaseline, spacing: Tokens.space2) {
+            Text("Today").font(Tokens.smallFont).foregroundStyle(Tokens.muted)
+            Text(formatDuration(ms: timer.today.focusMs)).font(.numeral).foregroundStyle(Tokens.ink)
         }
         .fixedSize()
     }
 
     private func completedCount(prefix: String) -> some View {
-        Text("\(prefix)\(timer.today.completedFocus) completed").pomoFont(.secondary).foregroundStyle(theme.inkMuted)
+        Text("\(prefix)\(timer.today.completedFocus) completed").font(Tokens.smallFont).foregroundStyle(Tokens.muted)
     }
 
     private var syncLine: String {

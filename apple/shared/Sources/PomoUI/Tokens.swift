@@ -14,29 +14,25 @@ public enum Tokens {
         "ink": .init(light: "#1B1613", dark: "#F3EDE2"),
         "ink-muted": .init(light: "#6F655B", dark: "#A39789"),
         "focus": .init(light: "#D63A22", dark: "#FF6A4D"),
+        "on-focus": .init(light: "#FFFFFF", dark: "#14110F"),
         "break": .init(light: "#4D5B6B", dark: "#8FA3B8"),
         "danger": .init(light: "#A12A1B", dark: "#E5806C"),
         "hairline": .init(light: "#1B161320", dark: "#F3EDE226"),
     ]
 
+    /// Only the sizes that are our own. Everything else uses Apple's text styles (`TypeRole`).
     public enum TypeSize {
-        public static let countdownPopover: CGFloat = 84
-        public static let countdownPhone: CGFloat = 104
-        public static let countdownActivity: CGFloat = 40
-        public static let phase: CGFloat = 12
-        public static let body: CGFloat = 17
-        public static let secondary: CGFloat = 13
-        public static let numeral: CGFloat = 15
+        public static let countdownPopover: CGFloat = 110
+        public static let countdownPhone: CGFloat = 144
+        public static let countdownActivity: CGFloat = 56
+        /// Totals in Statistics.
+        public static let figure: CGFloat = 28
     }
 
     /// Keyed by the names in `spec/tokens.json`.
     public static let typeSizes: [String: Double] = [
-        "countdown-popover": 84, "countdown-phone": 104, "countdown-activity": 40,
-        "phase": 12, "body": 17, "secondary": 13, "numeral": 15,
+        "countdown-popover": 110, "countdown-phone": 144, "countdown-activity": 56, "figure": 28,
     ]
-
-    /// The iPhone countdown scales with Dynamic Type between these sizes.
-    public static let countdownPhoneRange: ClosedRange<CGFloat> = 80...120
 
     public enum Spacing {
         public static let xs: CGFloat = 4
@@ -121,8 +117,8 @@ public struct Theme: Sendable {
     public var danger: Color { Tokens.color("danger", scheme) }
     public var hairline: Color { highContrast ? inkMuted : Tokens.color("hairline", scheme) }
 
-    /// Text on a `focus` fill: white on the light red, `paper` dark on the light-on-dark red.
-    public var onFocus: Color { scheme == .dark ? Tokens.color("paper", .dark) : .white }
+    /// Text on a `focus` fill.
+    public var onFocus: Color { Tokens.color("on-focus", scheme) }
 
     /// Text on an `ink` fill.
     public var onInk: Color { paper }

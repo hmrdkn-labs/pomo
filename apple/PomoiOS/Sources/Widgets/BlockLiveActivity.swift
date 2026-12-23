@@ -63,7 +63,7 @@ private struct PhaseTitle: View {
     var body: some View {
         HStack(spacing: Tokens.Spacing.s) {
             Image(systemName: glyph(content)).imageScale(.small).foregroundStyle(accent(content)).accessibilityHidden(true)
-            Text(content.phaseName).pomoFont(.phase).foregroundStyle(ActivityPalette.text)
+            Text(content.phaseName).pomoFont(.secondary, weight: .semibold).foregroundStyle(ActivityPalette.text)
         }
     }
 }
@@ -95,9 +95,11 @@ private struct ActivityBody: View {
     var isStale: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
             CountdownText(content: content, isStale: isStale)
-                .font(.system(size: Tokens.TypeSize.countdownActivity, weight: .light, design: .serif).monospacedDigit())
+                .font(CountdownNumerals.Style.activity.font)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .foregroundStyle(ActivityPalette.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
             LiveRule(content: content)
@@ -113,7 +115,7 @@ private struct LockScreenView: View {
     var isStale: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
             PhaseTitle(content: content)
             ActivityBody(content: content, isStale: isStale)
         }

@@ -43,7 +43,7 @@ struct DevicesScreen: View {
         Section("This device") {
             LabeledContent("Name", value: devices.ownName.isEmpty ? "–" : devices.ownName)
             LabeledContent("ID", value: String(devices.ownId.prefix(12)))
-                .font(.system(size: Tokens.TypeSize.secondary, design: .monospaced))
+                .font(.system(.footnote, design: .monospaced))
         }
         .listRowBackground(theme.paperRaised)
     }
@@ -52,14 +52,14 @@ struct DevicesScreen: View {
         Section("Paired devices") {
             if devices.devices.isEmpty {
                 Text("None yet. Scan the QR code shown on your Mac, or paste its ticket below.")
-                    .font(.system(size: Tokens.TypeSize.secondary)).foregroundStyle(theme.inkMuted)
+                    .pomoFont(.secondary).foregroundStyle(theme.inkMuted)
             }
             ForEach(devices.devices) { d in
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(d.name.isEmpty ? String(d.deviceId.prefix(8)) : d.name)
                         Text(d.revoked ? "Revoked" : (d.paired ? "Paired" : "Not paired"))
-                            .font(.system(size: Tokens.TypeSize.secondary))
+                            .pomoFont(.secondary)
                             .foregroundStyle(d.revoked ? theme.danger : theme.inkMuted)
                     }
                     Spacer()
@@ -71,7 +71,7 @@ struct DevicesScreen: View {
                 }
             }
             if let e = devices.actionError {
-                Text(e).foregroundStyle(theme.danger).font(.system(size: Tokens.TypeSize.secondary))
+                Text(e).foregroundStyle(theme.danger).pomoFont(.secondary)
             }
         }
         .listRowBackground(theme.paperRaised)
@@ -85,7 +85,7 @@ struct DevicesScreen: View {
                 .lineLimit(1...3)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                .font(.system(size: Tokens.TypeSize.secondary, design: .monospaced))
+                .font(.system(.footnote, design: .monospaced))
                 .accessibilityIdentifier("devices.ticket")
                 .focused($ticketFocused)
             if !devices.joinTicket.isEmpty {
@@ -97,7 +97,7 @@ struct DevicesScreen: View {
                 .accessibilityIdentifier("devices.pair")
             }
             if let m = devices.joinMessage {
-                Text(m).font(.system(size: Tokens.TypeSize.secondary))
+                Text(m).pomoFont(.secondary)
                     .foregroundStyle(devices.joinFailed ? theme.danger : theme.ink)
                     .accessibilityIdentifier("devices.joinMessage")
             }
@@ -131,10 +131,10 @@ struct DevicesScreen: View {
                         Text("Sent \(r.sent ?? 0), received \(r.received ?? 0)").foregroundStyle(theme.inkMuted)
                     }
                 }
-                .font(.system(size: Tokens.TypeSize.secondary))
+                .pomoFont(.secondary)
             }
             if let e = sync.lastError, sync.lastResults.isEmpty {
-                Text(e).foregroundStyle(theme.danger).font(.system(size: Tokens.TypeSize.secondary))
+                Text(e).foregroundStyle(theme.danger).pomoFont(.secondary)
             }
         } header: {
             Text("Sync")

@@ -59,7 +59,7 @@ public struct DevicesSection: View {
                 Text(model.ownName).fontWeight(.medium)
                 HStack(spacing: Tokens.Spacing.xs) {
                     Text(shortId(model.ownId))
-                        .font(.system(size: Tokens.TypeSize.secondary, design: .monospaced))
+                        .font(.system(.subheadline, design: .monospaced))
                         .foregroundStyle(theme.inkMuted)
                         .textSelection(.enabled)
                         .help(model.ownId)
@@ -95,7 +95,7 @@ public struct DevicesSection: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(d.name).strikethrough(d.revoked).foregroundStyle(d.revoked ? theme.inkMuted : theme.ink)
                 Text(shortId(d.deviceId))
-                    .font(.system(size: Tokens.TypeSize.secondary, design: .monospaced))
+                    .font(.system(.subheadline, design: .monospaced))
                     .foregroundStyle(theme.inkMuted)
                     .help(d.deviceId)
             }

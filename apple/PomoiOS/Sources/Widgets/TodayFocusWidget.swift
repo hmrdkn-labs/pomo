@@ -56,7 +56,7 @@ struct TodayFocusView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
             HStack(spacing: Tokens.Spacing.s) {
-                Text("Focus today").pomoFont(.phase).foregroundStyle(theme.inkMuted)
+                Text("Focus today").pomoFont(.secondary, weight: .semibold).foregroundStyle(theme.inkMuted)
                 Spacer(minLength: 0)
                 if entry.running {
                     Circle().fill(theme.focus).frame(width: 8, height: 8).accessibilityLabel("Timer running")
@@ -64,7 +64,7 @@ struct TodayFocusView: View {
             }
             Spacer(minLength: 0)
             Text(entry.focusMs == 0 ? "0 min" : formatDuration(ms: entry.focusMs))
-                .font(.system(size: 34, design: .serif).italic().monospacedDigit())
+                .pomoFigure()
                 .foregroundStyle(theme.ink)
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)

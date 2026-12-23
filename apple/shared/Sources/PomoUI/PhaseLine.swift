@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Phase glyph and name in small caps, with an optional trailing byline ("by claude"). Phase is never colour
+/// Phase glyph and name, with an optional trailing byline ("by claude"). Phase is never colour
 /// alone: the glyph and the name both show.
 public struct PhaseLine: View {
     public var glyph: Glyph

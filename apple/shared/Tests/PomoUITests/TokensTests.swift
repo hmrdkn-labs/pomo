@@ -30,8 +30,7 @@ import Testing
         let t = Tokens.TypeSize.self
         let sizes = [
             "countdown-popover": t.countdownPopover, "countdown-phone": t.countdownPhone,
-            "countdown-activity": t.countdownActivity, "phase": t.phase, "body": t.body,
-            "secondary": t.secondary, "numeral": t.numeral,
+            "countdown-activity": t.countdownActivity, "figure": t.figure,
         ]
         #expect(sizes.mapValues { Double($0) } == Tokens.typeSizes)
 
@@ -68,6 +67,7 @@ import Testing
     /// Every pair `docs/ui-reference.md` requires to reach 4.5:1.
     @Test(arguments: [false, true]) func documentedPairsMeetAA(dark: Bool) throws {
         var pairs: [(String, String, String)] = []
+        pairs.append(("on-focus", "focus", "on-focus on focus"))
         for text in ["ink", "ink-muted", "danger"] {
             for ground in ["paper", "paper-raised"] {
                 pairs.append((text, ground, "\(text) on \(ground)"))
@@ -77,10 +77,6 @@ import Testing
             let ratio = try #require(Tokens.contrast(hex(fg, dark), hex(bg, dark)))
             #expect(ratio >= 4.5, "\(name) (\(dark ? "dark" : "light")): \(ratio)")
         }
-        // Text on the focus fill: white in light, the dark paper in dark.
-        let onFocus = dark ? hex("paper", true) : "#FFFFFF"
-        let ratio = try #require(Tokens.contrast(onFocus, hex("focus", dark)))
-        #expect(ratio >= 4.5, "text on focus (\(dark ? "dark" : "light")): \(ratio)")
         // Text on the ink fill (the Pause / Resume button): the paper colour.
         let onInk = try #require(Tokens.contrast(hex("paper", dark), hex("ink", dark)))
         #expect(onInk >= 4.5, "paper on ink (\(dark ? "dark" : "light")): \(onInk)")
@@ -103,5 +99,6 @@ import Testing
         #expect(Theme(.light, contrast: .increased).hairline == light.inkMuted)
         #expect(Theme(.dark, contrast: .increased).hairline == dark.inkMuted)
         #expect(light.hairline != light.inkMuted)
+        #expect(light.onFocus == Tokens.color("on-focus", .light) && dark.onFocus == Tokens.color("on-focus", .dark))
     }
 }

@@ -1,57 +1,44 @@
 import SwiftUI
 
-/// Type roles from `spec/tokens.json`. Sizes are the design sizes; on iPhone they follow Dynamic Type.
+/// Type roles in Apple's text styles, so ordinary text is 13 points on the Mac and 17 on iPhone and follows Dynamic Type.
+/// Our own sizes, the countdown and the figures, are in `spec/tokens.json`.
 public enum TypeRole: Sendable {
-    case phase, body, secondary, numeral
-
-    var size: CGFloat {
-        switch self {
-        case .phase: Tokens.TypeSize.phase
-        case .body: Tokens.TypeSize.body
-        case .secondary: Tokens.TypeSize.secondary
-        case .numeral: Tokens.TypeSize.numeral
-        }
-    }
+    /// The state of the timer and headings: body size, semibold.
+    case phase
+    case body
+    /// Captions and footers.
+    case secondary
+    /// Times and totals: New York, upright, equal-width digits.
+    case numeral
 
     var textStyle: Font.TextStyle {
         switch self {
-        case .phase: .caption
-        case .body: .body
+        case .phase, .body, .numeral: .body
+        #if os(macOS)
+        case .secondary: .subheadline
+        #else
         case .secondary: .footnote
-        case .numeral: .subheadline
+        #endif
         }
     }
-}
 
-private struct RoleFont: ViewModifier {
-    var role: TypeRole
-    var weight: Font.Weight?
-    @ScaledMetric private var size: CGFloat
-
-    init(role: TypeRole, weight: Font.Weight?) {
-        self.role = role
-        self.weight = weight
-        _size = ScaledMetric(wrappedValue: role.size, relativeTo: role.textStyle)
-    }
-
-    func body(content: Content) -> some View {
-        switch role {
-        case .phase:
-            content.font(.system(size: size, weight: weight ?? .semibold).smallCaps()).tracking(1.2)
-        case .body:
-            content.font(.system(size: size, weight: weight ?? .regular))
-        case .secondary:
-            content.font(.system(size: size, weight: weight ?? .regular))
-        case .numeral:
-            content.font(.system(size: size, weight: weight ?? .regular, design: .serif).italic().monospacedDigit())
+    func font(weight: Font.Weight?) -> Font {
+        switch self {
+        case .phase: .system(textStyle, weight: weight ?? .semibold)
+        case .body, .secondary: .system(textStyle, weight: weight ?? .regular)
+        case .numeral: .system(textStyle, design: .serif, weight: weight ?? .regular).monospacedDigit()
         }
     }
 }
 
 public extension View {
-    /// Applies a type role: `phase` is semibold small caps with +1.2 tracking, `numeral` is serif italic.
     func pomoFont(_ role: TypeRole, weight: Font.Weight? = nil) -> some View {
-        modifier(RoleFont(role: role, weight: weight))
+        font(role.font(weight: weight))
+    }
+
+    /// A total in Statistics: New York at the `figure` size.
+    func pomoFigure() -> some View {
+        font(.system(size: Tokens.TypeSize.figure, weight: .medium, design: .serif).monospacedDigit())
     }
 
     /// No box: a 1 pt hairline underline under a plain field.
@@ -78,17 +65,31 @@ public struct Hairline: View {
     public var body: some View { Rectangle().fill(theme.hairline).frame(height: 1) }
 }
 
-/// The serif countdown: light, monospaced digits, left-aligned. On iPhone the size follows Dynamic Type within
-/// 80...120 pt; the Mac popover and the Live Activity use fixed sizes.
+/// The serif countdown: monospaced digits, left-aligned. It is as large as its token, and shrinks to the width it is
+/// given instead of being cut. At its size it already fills an iPhone, so it does not grow with Dynamic Type.
 public struct CountdownNumerals: View {
-    public enum Style: Sendable { case popover, phone, activity }
+    public enum Style: Sendable {
+        case popover, phone, activity
+
+        /// Medium; bold in the Live Activity, which is read at a glance from further away.
+        public var font: Font {
+            switch self {
+            case .popover: Self.digits(Tokens.TypeSize.countdownPopover, .medium)
+            case .phone: Self.digits(Tokens.TypeSize.countdownPhone, .medium)
+            case .activity: Self.digits(Tokens.TypeSize.countdownActivity, .bold)
+            }
+        }
+
+        private static func digits(_ size: CGFloat, _ weight: Font.Weight) -> Font {
+            .system(size: size, weight: weight, design: .serif).monospacedDigit()
+        }
+    }
 
     var text: String
     var style: Style
     var color: Color?
     var spokenLabel: String?
     var identifier: String?
-    @ScaledMetric(relativeTo: .largeTitle) private var phoneSize = Tokens.TypeSize.countdownPhone
     @Environment(\.pomoTheme) private var theme
 
     /// `spokenLabel` replaces the digits for VoiceOver ("24 minutes 59 seconds remaining"); `identifier` is the
@@ -98,20 +99,13 @@ public struct CountdownNumerals: View {
         self.spokenLabel = spokenLabel; self.identifier = identifier
     }
 
-    private var size: CGFloat {
-        switch style {
-        case .popover: Tokens.TypeSize.countdownPopover
-        case .phone: min(max(phoneSize, Tokens.countdownPhoneRange.lowerBound), Tokens.countdownPhoneRange.upperBound)
-        case .activity: Tokens.TypeSize.countdownActivity
-        }
-    }
-
     public var body: some View {
         Text(text)
-            .font(.system(size: size, weight: .light, design: .serif).monospacedDigit())
+            .font(style.font)
             .foregroundStyle(color ?? theme.ink)
             .lineLimit(1)
-            .minimumScaleFactor(0.5)
+            // Low enough for the longest block (48 hours, "2880:00") on a screen 320 points wide.
+            .minimumScaleFactor(0.3)
             .accessibilityLabel(spokenLabel ?? text)
             .accessibilityIdentifier(identifier ?? "")
             .frame(maxWidth: .infinity, alignment: .leading)

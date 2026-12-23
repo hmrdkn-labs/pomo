@@ -6,9 +6,6 @@ public struct StatsContent: View {
     var stats: StatsViewModel
     @Environment(\.pomoTheme) private var theme
 
-    /// Stat figures are the numeral face, larger than the 15 pt `numeral` role so they read as the interface.
-    static let figureSize: CGFloat = 30
-
     public init(stats: StatsViewModel) { self.stats = stats }
 
     public var body: some View {
@@ -37,7 +34,7 @@ public struct StatsContent: View {
     private func figure(_ caption: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
             Text(value)
-                .font(.system(size: Self.figureSize, design: .serif).italic().monospacedDigit())
+                .pomoFigure()
                 .foregroundStyle(theme.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)

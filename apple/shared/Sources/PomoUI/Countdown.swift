@@ -68,11 +68,10 @@ public func formatDuration(ms: Int64) -> String {
     return mins % 60 == 0 ? "\(mins / 60) h" : "\(mins / 60) h \(mins % 60) min"
 }
 
-/// "started by assistant" style tag for blocks not issued by a person.
+/// "started by claude" for a block an agent started, nil for one of yours.
 public func sourceTag(_ source: String) -> String? {
-    guard source.hasPrefix("agent:") else { return nil }
-    let name = String(source.dropFirst("agent:".count))
-    return name.isEmpty ? "started by agent" : "started by \(name)"
+    let starter = Starter(source: source)
+    return starter.isAgent ? starter.phrase : nil
 }
 
 /// The same tag as a byline: "by claude".

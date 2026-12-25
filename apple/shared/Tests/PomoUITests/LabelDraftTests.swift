@@ -105,6 +105,16 @@ private final class TimerDaemon: PomoAPI, @unchecked Sendable {
         #expect(m.labelDraft == "essay")
     }
 
+    @Test func aRefusalIsForgottenWithTheNextBlock() async throws {
+        let m = await online(); defer { m.disconnect() }
+        daemon.refuses.value = true
+        await m.start()
+        try await m.refresh(daemon)
+        #expect(m.lastError == "no")
+        daemon.begin("a1", "sync tests"); try await m.refresh(daemon)
+        #expect(m.lastError == nil)
+    }
+
     @Test func textTypedDuringABlockBelongsToThatBlock() async throws {
         let m = await online(); defer { m.disconnect() }
         m.labelDraft = "essay"

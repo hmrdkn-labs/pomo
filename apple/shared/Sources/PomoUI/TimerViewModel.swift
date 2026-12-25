@@ -267,6 +267,8 @@ public final class TimerViewModel {
     }
 
     func apply(_ s: Status, recent: [Block] = []) {
+        // What went wrong with one state says nothing about the next.
+        if s.timer.block?.id != block?.id || s.timer.status != countdown.status { lastError = nil }
         countdown = Countdown(timer: s.timer, nowMs: s.nowMs)
         block = s.timer.block
         let idle = s.timer.status == .idle
@@ -390,8 +392,8 @@ public final class TimerViewModel {
             try? await refresh(api)
             return true
         } catch let e as APIError {
-            lastError = e.message
             try? await refresh(api)
+            lastError = e.message
         } catch is CancellationError {
         } catch {
             lastError = error.localizedDescription

@@ -91,6 +91,16 @@ struct SyncCoordinatorTests {
         #expect(c.lastError == "timeout waiting for connect")
     }
 
+    /// The system gives the app little time after a press on the Lock Screen, and an unreachable peer takes long.
+    @Test(.timeLimit(.minutes(1))) func anOfferStopsWaitingAtItsLimit() async {
+        let runner = FakeRunner()
+        let (gate, release) = AsyncStream<Void>.makeStream()
+        runner.gate = gate
+        await runner.offer(within: .milliseconds(50))
+        #expect(runner.calls == ["now"])
+        release.finish()
+    }
+
     @Test func syncNowDoesNothingWhileARoundIsRunning() async {
         let runner = FakeRunner()
         let (gate, release) = AsyncStream<Void>.makeStream()

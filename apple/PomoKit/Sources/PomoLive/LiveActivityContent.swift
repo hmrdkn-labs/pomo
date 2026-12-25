@@ -7,6 +7,8 @@ public struct LiveActivityContent: Codable, Hashable, Sendable {
     public var blockId: String
     public var kind: Kind
     public var label: String?
+    /// Who started the block (`user` or `agent:<name>`); nil in an activity started by a version that did not store it.
+    public var source: String?
     public var paused: Bool
     /// Running: when the block started counting, `endsMs - plannedMs`, so the rule over `startMs...endsMs`
     /// shows the right length after pauses and extensions. Paused: the same, as if resumed now.
@@ -18,11 +20,11 @@ public struct LiveActivityContent: Codable, Hashable, Sendable {
     public var remainingMs: Int64
 
     public init(
-        blockId: String, kind: Kind, label: String?, paused: Bool, startMs: Int64, endsMs: Int64,
-        plannedMs: Int64, remainingMs: Int64
+        blockId: String, kind: Kind, label: String?, source: String?, paused: Bool, startMs: Int64,
+        endsMs: Int64, plannedMs: Int64, remainingMs: Int64
     ) {
-        self.blockId = blockId; self.kind = kind; self.label = label; self.paused = paused
-        self.startMs = startMs; self.endsMs = endsMs; self.plannedMs = plannedMs; self.remainingMs = remainingMs
+        self.blockId = blockId; self.kind = kind; self.label = label; self.source = source
+        self.paused = paused; self.startMs = startMs; self.endsMs = endsMs; self.plannedMs = plannedMs; self.remainingMs = remainingMs
     }
 
     public var startDate: Date { Date(timeIntervalSince1970: Double(startMs) / 1000) }
@@ -33,8 +35,11 @@ public struct LiveActivityContent: Codable, Hashable, Sendable {
 
     public var phaseName: String { paused ? "Paused" : kind.title }
 
-    /// Frozen `mm:ss` for the paused state.
-    public var frozenDisplay: String { Countdown.format(remainingMs: remainingMs) }
+    /// The time left while paused, in the form of the system's timer text ("3:05"), so that nothing jumps on a pause.
+    public var frozenDisplay: String {
+        let digits = Countdown.format(remainingMs: remainingMs)
+        return digits.hasPrefix("0") ? String(digits.dropFirst()) : digits
+    }
 
     /// 1...0 fraction of the block that is left, as of `nowMs`: the length of the rule (full at the start).
     public func remainingFraction(at nowMs: Int64) -> Double {
@@ -48,11 +53,14 @@ public struct LiveActivityContent: Codable, Hashable, Sendable {
 
     /// Same Timer state, allowing for the jitter of rederiving the end time from `remaining_ms`.
     func isEquivalent(to other: LiveActivityContent) -> Bool {
-        blockId == other.blockId && kind == other.kind && label == other.label && paused == other.paused
-            && plannedMs == other.plannedMs
+        blockId == other.blockId && kind == other.kind && label == other.label && source == other.source
+            && paused == other.paused && plannedMs == other.plannedMs
             && (paused ? remainingMs == other.remainingMs : abs(endsMs - other.endsMs) < 1000)
     }
 }
+
+/// What the button on the activity asks for. Never a toggle: pressed twice, Pause is still paused.
+public enum BlockAction: Sendable { case pause, resume }
 
 public enum LiveActivityAction: Equatable, Sendable {
     case none
@@ -70,8 +78,8 @@ public enum LiveActivityPlanner {
         let ends = nowMs + remaining
         return LiveActivityContent(
             blockId: block.id, kind: block.kind, label: block.label?.isEmpty == true ? nil : block.label,
-            paused: paused, startMs: ends - block.plannedMs, endsMs: ends, plannedMs: block.plannedMs,
-            remainingMs: remaining
+            source: block.source, paused: paused, startMs: ends - block.plannedMs, endsMs: ends,
+            plannedMs: block.plannedMs, remainingMs: remaining
         )
     }
 

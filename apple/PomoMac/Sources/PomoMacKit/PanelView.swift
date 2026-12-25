@@ -41,9 +41,9 @@ public final class PanelSurface {
     }
 
     func finishEditing(of timer: TimerViewModel) {
-        guard editing != nil else { return }
+        guard let blockId = editing else { return }
         editing = nil
-        Task { await timer.commitLabel() }
+        Task { await timer.commitLabel(of: blockId) }
     }
 }
 

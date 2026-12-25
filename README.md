@@ -118,7 +118,7 @@ pomo devices               # list paired devices
 pomo revoke <device_id>    # stop trusting one
 ```
 
-On iPhone, use the Devices tab: scan the QR code from the Mac, or paste the ticket. Tickets are single use and expire in five minutes. The protocol is described in [spec/sync.md](spec/sync.md), including its trust model: **paired devices are fully trusted**, so only pair devices you own.
+On iPhone, open Settings (the round button on the Timer page), then Devices: scan the QR code from the Mac, or paste the ticket. Tickets are single use and expire in five minutes. The protocol is described in [spec/sync.md](spec/sync.md), including its trust model: **paired devices are fully trusted**, so only pair devices you own.
 
 ## How it works
 

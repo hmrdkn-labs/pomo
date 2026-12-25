@@ -129,24 +129,48 @@ private final class TimerDaemon: PomoAPI, @unchecked Sendable {
         #expect(daemon.labels == [.label(blockId: "a1", label: "sync tests, second half")])
     }
 
-    @Test func aKeyThatComesLateNeverNamesTheNewBlock() async throws {
+    /// Two late texts in a row: the last one typed is the one that stays.
+    @Test func lateTextsForAnEndedBlockKeepTheirOrder() async throws {
         let m = await online(); defer { m.disconnect() }
-        m.type("essa", for: nil)
         daemon.begin("a1", "sync tests"); try await m.refresh(daemon)
-        m.type("essay", for: nil)
-        await m.commitLabel()
-        #expect(m.labelDraft == "sync tests" && daemon.labels.isEmpty)
-        // The same from a field drawn for a block that is over.
         m.type("sync tests 2", for: "a1")
         daemon.begin("a2", "release notes"); try await m.refresh(daemon)
         m.type("sync tests 24", for: "a1")
         #expect(await waitUntil { daemon.ended.value.first?.label == "sync tests 24" })
         #expect(m.labelDraft == "release notes" && daemon.live.value?.label == "release notes")
-        daemon.end(); try await m.refresh(daemon)
-        #expect(m.labelDraft == "essay")
     }
 
-    @Test func theLastWordOfAFieldDoesNotBringUsedTextBack() async throws {
+    /// The model has the new block before the view has drawn it, so the old field still writes.
+    @Test(arguments: ["agent:claude", "user"])
+    func typingOnWhileABlockStartsElsewhereNeverReachesIt(source: String) async throws {
+        let m = await online(); defer { m.disconnect() }
+        m.type("essay", for: nil)
+        daemon.begin("a1", "sync tests", source: source); try await m.refresh(daemon)
+        m.type("essay, part two", for: nil)
+        await m.commitLabel(of: nil)
+        #expect(m.labelDraft == "sync tests")
+        daemon.end(); try await m.refresh(daemon)
+        #expect(m.labelDraft == "essay, part two")
+        #expect(daemon.labels.isEmpty)
+        #expect(daemon.ended.value.first?.label == "sync tests")
+    }
+
+    @Test func typingOnInABlockThatWasReplacedNamesThatBlock() async throws {
+        let m = await online(); defer { m.disconnect() }
+        m.type("essay", for: nil)
+        await m.start()
+        let mine = try #require(m.block?.id)
+        daemon.begin("a1", "sync tests"); try await m.refresh(daemon)
+        m.type("essay, part two", for: mine)
+        await m.commitLabel(of: mine)
+        #expect(m.labelDraft == "sync tests")
+        #expect(await waitUntil { daemon.ended.value.first?.label == "essay, part two" })
+        #expect(daemon.labels == [.label(blockId: mine, label: "essay, part two")])
+        #expect(daemon.live.value?.label == "sync tests")
+    }
+
+    /// A text field writes its text once more when it goes away. After a start from here that text is used up.
+    @Test func theLastWriteOfAFieldThatGoesAwayIsNotNewText() async throws {
         let m = await online(); defer { m.disconnect() }
         m.type("essay", for: nil)
         await m.start()
@@ -154,6 +178,7 @@ private final class TimerDaemon: PomoAPI, @unchecked Sendable {
         daemon.begin("a1", "sync tests"); try await m.refresh(daemon)
         daemon.end(); try await m.refresh(daemon)
         #expect(m.labelDraft != "essay")
+        #expect(daemon.labels.isEmpty)
     }
 
     @Test func committingSendsOnlyAChange() async throws {

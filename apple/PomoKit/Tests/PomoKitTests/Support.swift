@@ -1,5 +1,6 @@
 import Foundation
 import PomoCoreFFI
+import PomoLive
 import PomoUI
 @testable import PomoKit
 
@@ -53,3 +54,37 @@ func eventuallyOnMain(timeout: Duration = .seconds(10), _ condition: @MainActor 
 /// Minutes in ms. (`optionalInt64 == 30 * 60_000` inside `#expect` evaluates false on this toolchain, so
 /// compare against a typed value.)
 func ms(_ minutes: Int64) -> Int64 { minutes * 60_000 }
+
+/// The three things that show the Timer outside the app, each remembering the last it was told.
+final class FakeOutside: NotificationScheduling, LiveActivityShowing, SnapshotWriting, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _pending: String?, _activity: [TimerState] = [], _snapshot: Status?
+    /// Called at the start of every activity update, before it is recorded: a test can hold it there.
+    let onUpdate: @Sendable (TimerState) async -> Void
+
+    init(onUpdate: @escaping @Sendable (TimerState) async -> Void = { _ in }) { self.onUpdate = onUpdate }
+
+    /// The block whose end notification is pending.
+    var pending: String? { lock.withLock { _pending } }
+    var activity: [TimerState] { lock.withLock { _activity } }
+    var snapshot: Status? { lock.withLock { _snapshot } }
+
+    func schedule(_ n: BlockEndNotification) async { lock.withLock { _pending = n.blockId } }
+    func cancel() async { lock.withLock { _pending = nil } }
+    func update(timer: TimerState, nowMs: Int64) async {
+        await onUpdate(timer)
+        lock.withLock { _activity.append(timer) }
+    }
+    func write(status: Status) async { lock.withLock { _snapshot = status } }
+
+    func mirror(_ status: @escaping @Sendable () async -> Status?) -> TimerMirror {
+        TimerMirror(status: status, notifications: self, activity: self, snapshots: self)
+    }
+
+    /// All three show `timer`.
+    func shows(_ timer: TimerState) -> Bool {
+        pending == (timer.status == .running ? timer.block?.id : nil)
+            && activity.last?.status == timer.status && activity.last?.block?.id == timer.block?.id
+            && snapshot?.timer.status == timer.status
+    }
+}

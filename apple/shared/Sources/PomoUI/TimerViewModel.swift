@@ -370,6 +370,12 @@ public final class TimerViewModel {
         if sendingLabel == label { sendingLabel = nil }
     }
 
+    /// The same from a field that was made for `blockId`. When another block is live, `type(_:for:)` and the
+    /// change of block have already sent the text.
+    public func commitLabel(of blockId: String?) async {
+        if blockId == draftBlockId { await commitLabel() }
+    }
+
     public func togglePause() async {
         switch countdown.status {
         case .running: await pause()

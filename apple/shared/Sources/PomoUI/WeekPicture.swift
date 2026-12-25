@@ -17,6 +17,8 @@ public struct WeekPicture: View {
     var tzOffsetMin: Int?
     var fixedNowMs: Int64?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Fixed, so that only a tick changes the time: a choice of day or new blocks in between show at once.
+    @State private var firstTick = Date.now
 
     /// `selection` is the key of a day (`WeekLayout.Day.key`), used by `small`. `nowMs` stops the clock at a moment.
     public init(
@@ -31,7 +33,7 @@ public struct WeekPicture: View {
         if let fixedNowMs {
             canvas(at: fixedNowMs)
         } else {
-            TimelineView(.periodic(from: .now, by: 10)) { context in
+            TimelineView(.periodic(from: firstTick, by: 10)) { context in
                 canvas(at: Int64(context.date.timeIntervalSince1970 * 1000))
             }
         }
@@ -138,7 +140,7 @@ private struct WeekCanvas: View {
             .accessibilityAddTraits(.isHeader)
         case .small:
             let selected = selection == day.key
-            Button { selection = selected ? nil : day.key } label: {
+            Button { selection = day.key } label: {
                 VStack(spacing: 0) {
                     Text(words.weekday(i)).font(.caption).fontWeight(selected || i == 6 ? .semibold : .regular)
                     Text(words.dayNumber(i)).font(.caption).monospacedDigit().fontWeight(selected ? .semibold : .regular)
@@ -258,7 +260,7 @@ private struct BlockDrawing: View {
             ZStack(alignment: .top) {
                 Tokens.raised
                 Group {
-                    if isAgent { AgentStripes(color: Tokens.accent) } else { Rectangle().fill(Tokens.accent) }
+                    if isAgent { Hatch(line: line).fill(Tokens.accent) } else { Rectangle().fill(Tokens.accent) }
                 }
                 .frame(height: height * elapsed)
                 .clipped()
@@ -271,11 +273,11 @@ private struct BlockDrawing: View {
                 .clipShape(shape)
         } else if height < 7 {
             // Too low for an outline with something inside it: stripes alone, still not solid.
-            AgentStripes().clipShape(shape)
+            Hatch(line: line).fill(Tokens.ink).clipShape(shape)
         } else {
             ZStack(alignment: .topLeading) {
                 Tokens.raised
-                AgentStripes().frame(width: Self.band).clipped()
+                Hatch(line: line).fill(Tokens.ink).frame(width: Self.band).clipped()
                 text(Tokens.ink).padding(.leading, Self.band + 4).padding(.trailing, 3)
             }
             .clipShape(shape)
@@ -339,22 +341,13 @@ private struct StarterName: View {
     }
 }
 
-/// The stripes that mean "an agent started it", in the week picture and in the bars beside it. Fills the size it is
-/// given; clip it to the shape it stands in.
-public struct AgentStripes: View {
-    var color: Color
-    @Environment(\.colorSchemeContrast) private var contrast
-
-    public init(color: Color = Tokens.ink) { self.color = color }
-
-    public var body: some View { Hatch(line: contrast == .increased ? 2 : 1.5).fill(color) }
-}
-
-/// Diagonal stripes.
-private struct Hatch: Shape {
+/// Diagonal stripes: the sign of a block an agent started.
+public struct Hatch: Shape {
     var line: CGFloat
 
-    func path(in rect: CGRect) -> Path {
+    public init(line: CGFloat) { self.line = line }
+
+    public func path(in rect: CGRect) -> Path {
         var lines = Path()
         for x in stride(from: rect.minX - rect.height, to: rect.maxX, by: 5.5) {
             lines.move(to: CGPoint(x: x, y: rect.maxY))

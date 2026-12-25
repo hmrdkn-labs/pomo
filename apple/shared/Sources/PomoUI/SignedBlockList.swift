@@ -3,18 +3,21 @@ import SwiftUI
 /// Finished blocks as a signed page: start time, label, signature, length, with a thin line above each.
 public struct SignedBlockList: View {
     var blocks: [Block]
+    var emptyText: String
     @Environment(\.locale) private var locale
     @Environment(\.timeZone) private var timeZone
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    static let emptyText = "Focus blocks that you or an agent finish today appear here."
-
-    /// `blocks` in the order they are shown, newest first (`TimerViewModel.todayBlocks`).
-    public init(blocks: [Block]) { self.blocks = blocks }
+    /// `blocks` in the order they are shown, newest first (`TimerViewModel.todayBlocks`); `emptyText` when there are none.
+    public init(
+        blocks: [Block], emptyText: String = "Focus blocks that you or an agent finish today appear here."
+    ) {
+        self.blocks = blocks; self.emptyText = emptyText
+    }
 
     public var body: some View {
         if blocks.isEmpty {
-            Text(Self.emptyText)
+            Text(emptyText)
                 .font(Tokens.bodyFont)
                 .foregroundStyle(Tokens.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -25,9 +28,12 @@ public struct SignedBlockList: View {
                     Hairline()
                     VStack(alignment: .leading, spacing: Tokens.space1) {
                         time(block)
-                        label(block).lineLimit(3)
+                        label(block)
                         SignatureLine(source: block.source)
-                        HStack(alignment: .firstTextBaseline, spacing: Tokens.space2) { length(block) }
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .firstTextBaseline, spacing: Tokens.space2) { length(block) }
+                            VStack(alignment: .leading, spacing: 0) { length(block) }
+                        }
                     }
                     .modifier(Spoken(text: spoken(block)))
                 }
@@ -40,7 +46,7 @@ public struct SignedBlockList: View {
                     GridRow(alignment: .firstTextBaseline) {
                         time(block).fixedSize()
                         VStack(alignment: .leading, spacing: 0) {
-                            label(block).lineLimit(1).help(block.displayLabel)
+                            label(block).lineLimit(Self.labelLines).help(block.displayLabel)
                             SignatureLine(source: block.source)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -56,8 +62,10 @@ public struct SignedBlockList: View {
 
     #if os(macOS)
     private static let rowPadding = Tokens.space2
+    private static let labelLines = 1  // the tooltip has the rest
     #else
     private static let rowPadding: CGFloat = 10
+    private static let labelLines = 2
     #endif
 
     private func time(_ block: Block) -> some View {

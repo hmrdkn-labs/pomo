@@ -68,7 +68,7 @@ struct StatsColumn: View {
     private func starterRow(_ row: StatsSummary.StarterRow) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: Tokens.space2) {
-                SignatureLine(source: row.starter.source).help(row.starter.phrase)
+                SignatureLine(starter: row.starter).help(row.starter.phrase)
                 Spacer(minLength: 0)
                 if let blocks = row.blocks {
                     Text(blocks).font(Tokens.bodyFont).monospacedDigit().foregroundStyle(Tokens.muted).fixedSize()
@@ -79,15 +79,6 @@ struct StatsColumn: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             [row.starter.phrase, row.blocks, formatDuration(ms: row.focusMs)].compactMap(\.self).joined(separator: ", "))
-    }
-}
-
-private extension Starter {
-    var source: String {
-        switch self {
-        case .you: "user"
-        case let .agent(name): "agent:\(name)"
-        }
     }
 }
 
@@ -153,14 +144,17 @@ private struct StatsBar: View {
         }
     }
 
+    private var line: CGFloat { contrast == .increased ? 2 : 1.5 }
+    private var stripes: some View { Hatch(line: line).fill(Tokens.ink) }
+
     /// The hand of the week picture: solid for you, striped with rounder corners for an agent.
     @ViewBuilder private func bar(_ width: CGFloat) -> some View {
         if isAgent, width < 12 {
-            AgentStripes().clipped()  // too short for an outline with something inside it
+            stripes.clipped()  // too short for an outline with something inside it
         } else if isAgent {
             let shape = RoundedRectangle(cornerRadius: 3)
-            AgentStripes().clipShape(shape)
-                .overlay(shape.strokeBorder(Tokens.ink, lineWidth: contrast == .increased ? 2 : 1.5))
+            stripes.clipShape(shape)
+                .overlay(shape.strokeBorder(Tokens.ink, lineWidth: line))
         } else {
             Rectangle().fill(Tokens.ink)
         }

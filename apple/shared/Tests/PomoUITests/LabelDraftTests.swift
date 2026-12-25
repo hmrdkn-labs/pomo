@@ -119,6 +119,47 @@ private final class TimerDaemon: PomoAPI, @unchecked Sendable {
         #expect(daemon.labels == [.label(blockId: "a1", label: "sync tests, second half")])
     }
 
+    /// The model has the new block before the view has drawn it, so the old field still writes.
+    @Test(arguments: ["agent:claude", "user"])
+    func typingOnWhileABlockStartsElsewhereNeverReachesIt(source: String) async throws {
+        let m = await online(); defer { m.disconnect() }
+        m.edit(label: "essay", of: nil)
+        daemon.begin("a1", "sync tests", source: source); try await m.refresh(daemon)
+        m.edit(label: "essay, part two", of: nil)
+        await m.commitLabel(of: nil)
+        #expect(m.labelDraft == "sync tests")
+        daemon.end(); try await m.refresh(daemon)
+        #expect(m.labelDraft == "essay, part two")
+        #expect(daemon.labels.isEmpty)
+        #expect(daemon.ended.value.first?.label == "sync tests")
+    }
+
+    @Test func typingOnInABlockThatWasReplacedNamesThatBlock() async throws {
+        let m = await online(); defer { m.disconnect() }
+        m.edit(label: "essay", of: nil)
+        await m.start()
+        let mine = try #require(m.block?.id)
+        daemon.begin("a1", "sync tests"); try await m.refresh(daemon)
+        m.edit(label: "essay, part two", of: mine)
+        await m.commitLabel(of: mine)
+        #expect(m.labelDraft == "sync tests")
+        #expect(await waitUntil { daemon.ended.value.first?.label == "essay, part two" })
+        #expect(daemon.labels == [.label(blockId: mine, label: "essay, part two")])
+        #expect(daemon.live.value?.label == "sync tests")
+    }
+
+    /// A text field writes its text once more when it goes away. After a start from here that text is used up.
+    @Test func theLastWriteOfAFieldThatGoesAwayIsNotNewText() async throws {
+        let m = await online(); defer { m.disconnect() }
+        m.edit(label: "essay", of: nil)
+        await m.start()
+        m.edit(label: "essay", of: nil)
+        daemon.begin("a1", "sync tests"); try await m.refresh(daemon)
+        daemon.end(); try await m.refresh(daemon)
+        #expect(m.labelDraft != "essay")
+        #expect(daemon.labels.isEmpty)
+    }
+
     @Test func committingSendsOnlyAChange() async throws {
         let m = await online(); defer { m.disconnect() }
         m.labelDraft = "essay"

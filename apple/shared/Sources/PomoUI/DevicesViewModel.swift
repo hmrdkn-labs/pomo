@@ -23,7 +23,7 @@ public enum DevicesProblem: Equatable, Sendable {
             case (_, "pairing_rejected"):
                 return .failed("The other device refused to pair: \(e.message)")
             case (_, "unauthorized"):
-                return .failed("The daemon rejected the access token.")
+                return .failed("Pomo's background part refused the access token.")
             default:
                 return .failed(e.message)
             }

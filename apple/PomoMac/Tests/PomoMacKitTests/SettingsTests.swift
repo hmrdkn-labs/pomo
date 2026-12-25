@@ -13,11 +13,12 @@ import Testing
 }
 
 @MainActor @Suite struct ShortcutRecordingTests {
+    private let registrar = FakeRegistrar()
     private let model: ShortcutsModel
     private let recording: ShortcutRecording
 
     init() {
-        model = ShortcutsModel(store: ShortcutStore(defaults: MemoryDefaults()), registrar: FakeRegistrar())
+        model = ShortcutsModel(store: ShortcutStore(defaults: MemoryDefaults()), registrar: registrar)
         recording = ShortcutRecording(model: model)
     }
 
@@ -40,6 +41,19 @@ import Testing
         recording.start(.toggle)
         #expect(try recording.handle(key(kVK_Delete, "\u{7f}")) == nil)
         #expect(model.combos[.toggle] == nil && recording.action == nil)
+    }
+
+    /// The system would take the current shortcut first, and it would start or pause the timer.
+    @Test func theShortcutsRestWhileOneIsRecorded() throws {
+        let before = registrar.registered
+        #expect(before.count == ShortcutAction.allCases.count)
+        recording.start(.toggle)
+        #expect(registrar.registered.isEmpty)
+        #expect(try recording.handle(key(kVK_Escape, "\u{1b}")) == nil)
+        #expect(registrar.registered == before)
+        recording.start(.toggle)
+        #expect(try recording.handle(key(kVK_ANSI_J, "j", [.command, .option])) == nil)
+        #expect(registrar.registered == model.combos && registrar.registered[.toggle] != before[.toggle])
     }
 
     /// The third is ⌘W on a French keyboard, where W has the key code of the American Z.

@@ -61,7 +61,7 @@ struct Gallery {
         daemon.finish()
         _ = await until { !timer.isLive }
         timer.labelDraft = ""
-        daemon.fail("Could not start pomod: it stopped with exit code 1. Its log is /Users/you/.pomo/daemon.log")
+        daemon.fail("Pomo's background part stopped (exit code 1). What it wrote is in /Users/you/.pomo/pomod.log.")
         _ = await until { !timer.isOnline }
         await shoot("not reachable") {}
         daemon.fail(nil)

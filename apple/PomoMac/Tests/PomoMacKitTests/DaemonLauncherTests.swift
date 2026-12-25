@@ -132,7 +132,7 @@ private func writeScript(_ url: URL, _ body: String) throws {
             _ = try await l.connect()
             Issue.record("expected error")
         } catch let e as ConnectionError {
-            #expect(e.localizedDescription.contains("Could not start pomod"))
+            #expect(e.localizedDescription.contains("could not be started"))
         }
     }
 

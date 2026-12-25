@@ -15,7 +15,8 @@ public struct SettingsView: View {
     public init(env: AppEnvironment) {
         self.init(settings: env.settings, shortcuts: env.shortcuts, devices: env.devices,
                   general: GeneralPane(settings: env.settings, dataFolder: env.launcher.home,
-                                       applyDockPolicy: { env.applyDockPolicy() }))
+                                       applyDockPolicy: { env.applyDockPolicy() }),
+                  defaults: env.defaults)
     }
 
     /// `defaults` keeps the pane used last.

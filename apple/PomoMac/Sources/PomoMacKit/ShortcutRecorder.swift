@@ -54,6 +54,7 @@ final class ShortcutRecording {
     func start(_ action: ShortcutAction) {
         stop()
         self.action = action
+        model.pause()
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self else { return event }
             return self.handle(event)
@@ -61,6 +62,7 @@ final class ShortcutRecording {
     }
 
     func stop() {
+        if action != nil { model.resume() }
         action = nil
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil

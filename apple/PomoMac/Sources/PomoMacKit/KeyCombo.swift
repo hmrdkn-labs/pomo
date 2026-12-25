@@ -24,6 +24,22 @@ public struct KeyCombo: Equatable, Hashable, Codable, Sendable {
         modifiers & UInt32(controlKey | optionKey | cmdKey) != 0 && KeyCombo.keyNames[keyCode] != nil
     }
 
+    /// Keys a recorder leaves alone: ⌘W, ⌘Q, ⌘M, ⌘H and ⌘, act on the window or the app, and as a global shortcut
+    /// they would be taken from every other app. Tab goes to the next control. Compared by character, as menus do,
+    /// because the key code of ⌘W differs between keyboard layouts.
+    static func keepsItsMeaning(_ event: NSEvent) -> Bool {
+        let modifiers = event.modifierFlags.intersection([.command, .option, .control, .shift])
+        if modifiers == .command { return ["w", "q", "m", "h", ","].contains(event.characters?.lowercased()) }
+        return Int(event.keyCode) == kVK_Tab && modifiers.isSubset(of: .shift)
+    }
+
+    /// `⌘R` as VoiceOver should say it: "Command R".
+    static func spoken(_ keys: String) -> String {
+        [("⌃", "Control "), ("⌥", "Option "), ("⇧", "Shift "), ("⌘", "Command "),
+         ("+", "plus"), ("]", "right bracket"), (".", "period"), (",", "comma")]
+            .reduce(keys) { $0.replacingOccurrences(of: $1.0, with: $1.1) }
+    }
+
     /// `⌃⌥⌘P`
     public var display: String {
         var s = ""
@@ -77,7 +93,7 @@ public enum ShortcutAction: String, CaseIterable, Sendable, Identifiable {
 
     public var title: String {
         switch self {
-        case .toggle: "Start / pause"
+        case .toggle: "Start, pause or resume"
         case .skip: "Skip block"
         }
     }

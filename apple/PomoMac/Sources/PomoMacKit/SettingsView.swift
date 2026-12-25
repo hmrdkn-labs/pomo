@@ -1,74 +1,125 @@
 import PomoUI
-import ServiceManagement
 import SwiftUI
 
+/// The four panes of Apple's Settings window. Use it inside `Settings { }`, which turns the tabs into a toolbar and
+/// takes the window's title from the pane.
 public struct SettingsView: View {
-    var env: AppEnvironment
-    @State private var openAtLogin = SMAppService.mainApp.status == .enabled
-    @State private var loginError: String?
-    @State private var checksForUpdates = Updates.checksAutomatically
+    enum Pane: String { case timer, general, shortcuts, devices }
 
-    public init(env: AppEnvironment) { self.env = env }
+    private let settings: PomoSettings
+    private let shortcuts: ShortcutsModel
+    private let devices: DevicesViewModel
+    private let general: GeneralPane
+    @AppStorage private var pane: Pane
 
-    public var body: some View {
-        @Bindable var s = env.settings
-        Form {
-            Section("Durations") {
-                Stepper("Focus: \(s.focusMinutes) min", value: $s.focusMinutes, in: 1...180)
-                Stepper("Short break: \(s.shortBreakMinutes) min", value: $s.shortBreakMinutes, in: 1...60)
-                Stepper("Long break: \(s.longBreakMinutes) min", value: $s.longBreakMinutes, in: 1...120)
-                Stepper("Long break every \(s.longBreakEvery) focus blocks", value: $s.longBreakEvery, in: 1...12)
-                Text("Applied when you start a block from this app. Other devices and the CLI keep their own settings.")
-                    .font(Tokens.smallFont).foregroundStyle(Tokens.muted)
-            }
-            .listRowBackground(Tokens.raised)
-            Section("General") {
-                Toggle("Open at login", isOn: Binding(get: { openAtLogin }, set: { setLogin($0) }))
-                if let loginError { Text(loginError).font(Tokens.smallFont).foregroundStyle(Tokens.danger) }
-                Toggle("Show Dock icon", isOn: $s.showDockIcon)
-                    .onChange(of: s.showDockIcon) { _, _ in env.applyDockPolicy() }
-                if Updates.controller != nil {
-                    Toggle("Check for updates daily", isOn: $checksForUpdates)
-                        .onChange(of: checksForUpdates) { _, on in Updates.checksAutomatically = on }
-                    Text("Once a day Pomo asks GitHub for the latest version. That request is all it sends; there is no analytics.")
-                        .font(Tokens.smallFont).foregroundStyle(Tokens.muted)
-                }
-            }
-            .listRowBackground(Tokens.raised)
-            Section("Shortcuts") {
-                ForEach(ShortcutAction.allCases) { action in
-                    LabeledContent(action.title) { ShortcutRecorder(action: action, model: env.shortcuts) }
-                }
-                Text("Work from any app. Click a shortcut, then press the new keys. Esc cancels, Delete removes it.")
-                    .font(Tokens.smallFont).foregroundStyle(Tokens.muted)
-            }
-            .listRowBackground(Tokens.raised)
-            DevicesSection(model: env.devices)
-            Section("Daemon") {
-                LabeledContent("Data folder", value: env.launcher.home.path)
-                Text("Quitting Pomo leaves the daemon running.").font(Tokens.smallFont).foregroundStyle(Tokens.muted)
-            }
-            .listRowBackground(Tokens.raised)
-        }
-        .formStyle(.grouped)
-        .scrollContentBackground(.hidden)
-        .background(Tokens.ground)
-        .foregroundStyle(Tokens.ink)
-        .tint(Tokens.ink)
-        .frame(minWidth: 480, maxWidth: 480, minHeight: 420, idealHeight: 720)
-        .onAppear {
-            openAtLogin = SMAppService.mainApp.status == .enabled
-            checksForUpdates = Updates.checksAutomatically
-        }
+    public init(env: AppEnvironment) {
+        self.init(settings: env.settings, shortcuts: env.shortcuts, devices: env.devices,
+                  general: GeneralPane(settings: env.settings, dataFolder: env.launcher.home,
+                                       applyDockPolicy: { env.applyDockPolicy() }))
     }
 
-    private func setLogin(_ on: Bool) {
-        do {
-            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-            loginError = nil
-        } catch {
-            loginError = "Could not change login item: \(error.localizedDescription)"
+    /// `defaults` keeps the pane used last.
+    init(settings: PomoSettings, shortcuts: ShortcutsModel, devices: DevicesViewModel, general: GeneralPane,
+         defaults: UserDefaults? = nil) {
+        self.settings = settings; self.shortcuts = shortcuts; self.devices = devices; self.general = general
+        _pane = AppStorage(wrappedValue: .timer, "settingsPane", store: defaults)
+    }
+
+    public var body: some View {
+        TabView(selection: $pane) {
+            TimerPane(settings: settings)
+                .tabItem { Label("Timer", systemImage: "timer") }.tag(Pane.timer)
+            general
+                .tabItem { Label("General", systemImage: "gearshape") }.tag(Pane.general)
+            ShortcutsPane(model: shortcuts)
+                .tabItem { Label("Shortcuts", systemImage: "keyboard") }.tag(Pane.shortcuts)
+            DevicesPane(model: devices)
+                .tabItem { Label("Devices", systemImage: "macbook.and.iphone") }.tag(Pane.devices)
         }
-        openAtLogin = SMAppService.mainApp.status == .enabled
+    }
+}
+
+/// A grouped form in Apple's colours: every pane is equally wide and as high as its rows, up to what a 13-inch
+/// screen has room for. A longer one scrolls.
+struct SettingsForm<Content: View>: View {
+    @ViewBuilder var content: Content
+    @State private var appeared = false
+
+    var body: some View {
+        AtMost(height: 620, appeared: appeared) { Form { content }.formStyle(.grouped) }
+            .frame(width: 500)
+            // Before they are on screen, switches measure higher than they are, and the window then stays one change
+            // behind: a row added later is cut off. Measuring once more puts it right.
+            .task { appeared = true }
+    }
+}
+
+/// The small grey words under a group of rows.
+struct SettingsNote: View {
+    var text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 10)  // Apple's inset of a row, so that it starts under the row's text
+    }
+}
+
+/// Gives its one child the height it asks for, but never more than `height`.
+private struct AtMost: Layout {
+    var height: CGFloat
+    /// Not read: a new value makes SwiftUI measure again.
+    var appeared: Bool
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let ideal = subviews[0].sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(width: ideal.width, height: min(ideal.height, height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+}
+
+extension View {
+    /// Runs `action` when the window around this view posts one of `names`. SwiftUI keeps the Settings window's views
+    /// after it closes, so `onDisappear` alone misses that.
+    func onWindow(_ names: Notification.Name..., perform action: @escaping @MainActor () -> Void) -> some View {
+        background(WindowObserver(names: names, action: action).accessibilityHidden(true))
+    }
+}
+
+private struct WindowObserver: NSViewRepresentable {
+    var names: [Notification.Name]
+    var action: @MainActor () -> Void
+
+    func makeNSView(context: Context) -> Probe { Probe(names: names, action: action) }
+    func updateNSView(_ view: Probe, context: Context) { view.action = action }
+
+    final class Probe: NSView {
+        let names: [Notification.Name]
+        var action: @MainActor () -> Void
+
+        init(names: [Notification.Name], action: @escaping @MainActor () -> Void) {
+            self.names = names; self.action = action
+            super.init(frame: .zero)
+        }
+
+        @available(*, unavailable) required init?(coder: NSCoder) { fatalError("not used") }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            NotificationCenter.default.removeObserver(self)
+            guard let window else { return }
+            for name in names {
+                NotificationCenter.default.addObserver(self, selector: #selector(posted), name: name, object: window)
+            }
+        }
+
+        @objc private func posted() { action() }
     }
 }

@@ -10,7 +10,7 @@ public struct MenuBarLabel: View {
     public init(model: TimerViewModel) { self.model = model }
 
     public var body: some View {
-        HStack(spacing: Tokens.Spacing.xs) {
+        HStack(spacing: Tokens.space1) {
             Image(nsImage: MenuBarGlyph.image(for: model.glyph))
             if !model.menuTitle.isEmpty {
                 Text(model.menuTitle)
@@ -42,9 +42,9 @@ public struct MenuBarLabel: View {
 /// menu bar currently has (a drawing handler re-runs on appearance change); every other glyph is a template image.
 public enum MenuBarGlyph {
     public static func image(for glyph: Glyph) -> NSImage {
-        let tint: String? = switch glyph {
-        case .focus: "focus"
-        case .breakTime: "break"
+        let tint: Color? = switch glyph {
+        case .focus: Tokens.accent
+        case .breakTime: Tokens.break
         case .idle, .paused, .offline: nil
         }
         let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)
@@ -58,7 +58,7 @@ public enum MenuBarGlyph {
         let size = symbol.size
         let image = NSImage(size: size, flipped: false) { rect in
             let isDark = NSAppearance.currentDrawing().bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            let color = NSColor(Tokens.color(tint, isDark ? .dark : .light))
+            let color = NSColor(tint.fixed(isDark ? .dark : .light))
             guard let coloured = symbol.withSymbolConfiguration(config.applying(.init(paletteColors: [color]))) else { return false }
             coloured.draw(in: rect)
             return true

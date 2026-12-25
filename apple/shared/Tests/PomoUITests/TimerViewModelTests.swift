@@ -29,7 +29,10 @@ final class FakeAPI: PomoAPI, @unchecked Sendable {
         return CommandResult(timer: statusBox.value.timer, replayed: false)
     }
     func stats(fromMs: Int64?, toMs: Int64?, tzOffsetMin: Int, groupBy: StatsGroupBy) async throws -> Stats { Stats() }
-    func blocks(fromMs: Int64?, toMs: Int64?, limit: Int?) async throws -> [Block] { blocksCalls.value += 1; return recentBox.value }
+    func blocks(fromMs: Int64?, toMs: Int64?, limit: Int?) async throws -> [Block] {
+        blocksCalls.value += 1
+        return recentBox.value.filter { $0.startedMs >= fromMs ?? .min && $0.startedMs < toMs ?? .max }
+    }
     func stream() -> AsyncThrowingStream<StreamEvent, Error> {
         let (s, c) = AsyncThrowingStream<StreamEvent, Error>.makeStream()
         contBox.value = c

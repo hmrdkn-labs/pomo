@@ -9,7 +9,6 @@ public struct DevicesSection: View {
     @State private var revoking: DeviceInfo?
     @State private var copiedId = false
     @State private var copiedTicket = false
-    @Environment(\.pomoTheme) private var theme
 
     public init(model: DevicesViewModel, pairing: Bool = false) {
         self.model = model
@@ -20,7 +19,7 @@ public struct DevicesSection: View {
         Section("Devices") {
             switch model.availability {
             case .loading:
-                Text("Loading…").foregroundStyle(theme.inkMuted)
+                Text("Loading…").foregroundStyle(Tokens.muted)
             case let .offline(message):
                 notice("The daemon is not running", message, symbol: "exclamationmark.triangle")
                 Button("Try again") { Task { await model.load() } }
@@ -30,7 +29,7 @@ public struct DevicesSection: View {
                 ready
             }
         }
-        .listRowBackground(theme.paperRaised)
+        .listRowBackground(Tokens.raised)
         .task { await model.load() }
         .confirmationDialog(
             "Revoke \(revoking?.name ?? "device")?",
@@ -57,10 +56,10 @@ public struct DevicesSection: View {
         LabeledContent("This device") {
             VStack(alignment: .trailing, spacing: 2) {
                 Text(model.ownName).fontWeight(.medium)
-                HStack(spacing: Tokens.Spacing.xs) {
+                HStack(spacing: Tokens.space1) {
                     Text(shortId(model.ownId))
-                        .font(.system(size: Tokens.TypeSize.secondary, design: .monospaced))
-                        .foregroundStyle(theme.inkMuted)
+                        .font(Tokens.smallFont.monospaced())
+                        .foregroundStyle(Tokens.muted)
                         .textSelection(.enabled)
                         .help(model.ownId)
                     Button {
@@ -76,11 +75,11 @@ public struct DevicesSection: View {
         .onChange(of: model.ownId) { _, _ in copiedId = false }
 
         if model.devices.isEmpty {
-            Text("No paired devices yet.").foregroundStyle(theme.inkMuted)
+            Text("No paired devices yet.").foregroundStyle(Tokens.muted)
         } else {
             ForEach(model.devices) { device in row(device) }
         }
-        if let e = model.actionError { Text(e).pomoFont(.secondary).foregroundStyle(theme.danger) }
+        if let e = model.actionError { Text(e).font(Tokens.smallFont).foregroundStyle(Tokens.danger) }
 
         syncRow
         pairPanel
@@ -90,20 +89,20 @@ public struct DevicesSection: View {
     private func row(_ d: DeviceInfo) -> some View {
         HStack {
             Image(systemName: d.revoked ? "iphone.slash" : "iphone")
-                .foregroundStyle(d.revoked ? theme.inkMuted : theme.ink)
+                .foregroundStyle(d.revoked ? Tokens.muted : Tokens.ink)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(d.name).strikethrough(d.revoked).foregroundStyle(d.revoked ? theme.inkMuted : theme.ink)
+                Text(d.name).strikethrough(d.revoked).foregroundStyle(d.revoked ? Tokens.muted : Tokens.ink)
                 Text(shortId(d.deviceId))
-                    .font(.system(size: Tokens.TypeSize.secondary, design: .monospaced))
-                    .foregroundStyle(theme.inkMuted)
+                    .font(Tokens.smallFont.monospaced())
+                    .foregroundStyle(Tokens.muted)
                     .help(d.deviceId)
             }
             Spacer()
             if d.revoked {
                 Text("Revoked")
-                    .pomoFont(.secondary, weight: .medium)
-                    .foregroundStyle(theme.danger)
+                    .font(Tokens.smallFont.weight(.medium))
+                    .foregroundStyle(Tokens.danger)
             } else {
                 Button("Revoke…", role: .destructive) { revoking = d }
                     .buttonStyle(.borderless)
@@ -115,37 +114,37 @@ public struct DevicesSection: View {
     }
 
     private var syncRow: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.s) {
+        VStack(alignment: .leading, spacing: Tokens.space2) {
             HStack {
                 Button { Task { await model.syncNow() } } label: {
                     if model.isSyncing {
-                        HStack(spacing: Tokens.Spacing.s) { ProgressView().controlSize(.small); Text("Syncing…") }
+                        HStack(spacing: Tokens.space2) { ProgressView().controlSize(.small); Text("Syncing…") }
                     } else {
                         Label("Sync now", systemImage: "arrow.triangle.2.circlepath")
                     }
                 }
                 .disabled(!model.canSync)
                 if model.activeDevices.isEmpty {
-                    Text(model.devices.isEmpty ? "Pair a device first." : "Every paired device is revoked.").pomoFont(.secondary).foregroundStyle(theme.inkMuted)
+                    Text(model.devices.isEmpty ? "Pair a device first." : "Every paired device is revoked.").font(Tokens.smallFont).foregroundStyle(Tokens.muted)
                 }
             }
-            if let e = model.syncError { Text(e).pomoFont(.secondary).foregroundStyle(theme.danger) }
+            if let e = model.syncError { Text(e).font(Tokens.smallFont).foregroundStyle(Tokens.danger) }
             if let results = model.syncResults {
                 if results.isEmpty {
-                    Text("No device is reachable from here yet. Sync from the other device, or pair again from this side.").pomoFont(.secondary).foregroundStyle(theme.inkMuted)
+                    Text("No device is reachable from here yet. Sync from the other device, or pair again from this side.").font(Tokens.smallFont).foregroundStyle(Tokens.muted)
                 }
                 ForEach(results) { r in
-                    HStack(spacing: Tokens.Spacing.xs) {
+                    HStack(spacing: Tokens.space1) {
                         Image(systemName: r.error == nil ? "checkmark.circle" : "xmark.octagon")
-                            .foregroundStyle(r.error == nil ? theme.ink : theme.danger)
+                            .foregroundStyle(r.error == nil ? Tokens.ink : Tokens.danger)
                             .accessibilityHidden(true)
                         if let error = r.error {
-                            Text("\(model.name(for: r.deviceId)): \(error)").foregroundStyle(theme.danger)
+                            Text("\(model.name(for: r.deviceId)): \(error)").foregroundStyle(Tokens.danger)
                         } else {
                             Text("\(model.name(for: r.deviceId)): sent \(r.sent ?? 0), received \(r.received ?? 0)")
                         }
                     }
-                    .pomoFont(.secondary)
+                    .font(Tokens.smallFont)
                     .accessibilityElement(children: .combine)
                 }
             }
@@ -156,19 +155,19 @@ public struct DevicesSection: View {
 
     @ViewBuilder private var pairPanel: some View {
         if let notice = model.pairedNotice {
-            Label(notice, systemImage: "checkmark.circle").foregroundStyle(theme.ink)
+            Label(notice, systemImage: "checkmark.circle").foregroundStyle(Tokens.ink)
         }
         if pairing {
-            VStack(spacing: Tokens.Spacing.m) {
+            VStack(spacing: Tokens.space3) {
                 if let state = model.offer {
                     QRView(ticket: state.offer.ticket, size: 220)
-                        .padding(Tokens.Spacing.l)
-                        .background(theme.paperRaised, in: RoundedRectangle(cornerRadius: Tokens.Radius.surface))
-                        .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.surface).stroke(theme.hairline))
-                    HStack(spacing: Tokens.Spacing.m) {
+                        .padding(Tokens.space4)
+                        .background(Tokens.raised, in: RoundedRectangle(cornerRadius: Tokens.surfaceRadius))
+                        .overlay(RoundedRectangle(cornerRadius: Tokens.surfaceRadius).stroke(Tokens.line))
+                    HStack(spacing: Tokens.space3) {
                         Text("Expires in \(state.countdownText)")
                             .monospacedDigit()
-                            .foregroundStyle(state.remainingSeconds <= 30 ? theme.danger : theme.inkMuted)
+                            .foregroundStyle(state.remainingSeconds <= 30 ? Tokens.danger : Tokens.muted)
                             .accessibilityLabel("Ticket expires in \(state.remainingSeconds) seconds")
                         Button {
                             copy(state.offer.ticket)
@@ -176,17 +175,17 @@ public struct DevicesSection: View {
                         } label: { Label(copiedTicket ? "Copied" : "Copy ticket", systemImage: copiedTicket ? "checkmark" : "doc.on.doc") }
                     }
                     Text("Scan on the other device, or paste the ticket there. It works once. A new one appears when this expires.")
-                        .pomoFont(.secondary).foregroundStyle(theme.inkMuted).multilineTextAlignment(.center)
+                        .font(Tokens.smallFont).foregroundStyle(Tokens.muted).multilineTextAlignment(.center)
                 } else if model.isOffering {
                     ProgressView("Getting a ticket…")
                 } else if let e = model.offerError {
-                    Text(e).foregroundStyle(theme.danger)
+                    Text(e).foregroundStyle(Tokens.danger)
                     Button("Try again") { Task { await model.newOffer() } }
                 }
                 Button("Done") { pairing = false }
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, Tokens.Spacing.s)
+            .padding(.vertical, Tokens.space2)
             .onChange(of: model.offer?.offer.ticket) { _, _ in copiedTicket = false }
         } else {
             Button { pairing = true } label: { Label("Pair a new device", systemImage: "qrcode") }
@@ -195,7 +194,7 @@ public struct DevicesSection: View {
 
     private var joinRow: some View {
         @Bindable var m = model
-        return VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
+        return VStack(alignment: .leading, spacing: Tokens.space1) {
             HStack {
                 TextField("Join with ticket", text: $m.joinTicket, prompt: Text("Paste a pomo-pair: ticket"))
                     .textFieldStyle(.roundedBorder)
@@ -206,7 +205,7 @@ public struct DevicesSection: View {
             }
             if model.isJoining { ProgressView().controlSize(.small) }
             if let message = model.joinMessage {
-                Text(message).pomoFont(.secondary).foregroundStyle(model.joinFailed ? theme.danger : theme.ink)
+                Text(message).font(Tokens.smallFont).foregroundStyle(model.joinFailed ? Tokens.danger : Tokens.ink)
             }
         }
     }
@@ -214,11 +213,11 @@ public struct DevicesSection: View {
     // MARK: Helpers
 
     private func notice(_ title: String, _ detail: String, symbol: String) -> some View {
-        HStack(alignment: .top, spacing: Tokens.Spacing.s) {
-            Image(systemName: symbol).foregroundStyle(theme.inkMuted).accessibilityHidden(true)
+        HStack(alignment: .top, spacing: Tokens.space2) {
+            Image(systemName: symbol).foregroundStyle(Tokens.muted).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).fontWeight(.medium)
-                Text(detail).pomoFont(.secondary).foregroundStyle(theme.inkMuted)
+                Text(detail).font(Tokens.smallFont).foregroundStyle(Tokens.muted)
             }
         }
         .accessibilityElement(children: .combine)
@@ -236,7 +235,6 @@ public struct DevicesSection: View {
 struct QRView: View {
     var ticket: String
     var size: CGFloat
-    @Environment(\.pomoTheme) private var theme
 
     var body: some View {
         if let qr = QRCode.render(ticket, maxPixels: Int(size * 2)) {
@@ -248,7 +246,7 @@ struct QRView: View {
                 .accessibilityLabel("Pairing QR code")
                 .accessibilityHint("Scan with the other device, or copy the ticket instead")
         } else {
-            Text("Could not draw the QR code. Copy the ticket instead.").foregroundStyle(theme.inkMuted)
+            Text("Could not draw the QR code. Copy the ticket instead.").foregroundStyle(Tokens.muted)
         }
     }
 }

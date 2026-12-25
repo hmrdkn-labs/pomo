@@ -6,7 +6,6 @@ import SwiftUI
 /// and today's total. Width 300, padding 20.
 public struct PopoverView: View {
     var env: AppEnvironment
-    @Environment(\.pomoTheme) private var theme
     @Environment(\.openWindow) private var openWindow
 
     public init(env: AppEnvironment) { self.env = env }
@@ -14,7 +13,7 @@ public struct PopoverView: View {
     private var model: TimerViewModel { env.timer }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.l) {
+        VStack(alignment: .leading, spacing: Tokens.space4) {
             switch model.connection {
             case .online: timerBody
             case .connecting: connecting
@@ -22,15 +21,15 @@ public struct PopoverView: View {
             }
             footer
         }
-        .padding(Tokens.Spacing.popoverPadding)
+        .padding(20)
         .frame(width: 300)
-        .background(theme.paperRaised)
-        .foregroundStyle(theme.ink)
+        .background(Tokens.raised)
+        .foregroundStyle(Tokens.ink)
     }
 
     // MARK: Timer
 
-    private var phaseTint: Color { theme.phaseTint(model.countdown) }
+    private var phaseTint: Color { model.countdown.tint }
 
     private var timerBody: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -50,25 +49,25 @@ public struct PopoverView: View {
                 spokenLabel: model.isLive ? model.accessibilityTime : "\(model.settings.minutes(for: model.effectiveKind)) minutes",
                 identifier: "popover.countdown"
             )
-            .padding(.top, Tokens.Spacing.xs)
+            .padding(.top, Tokens.space1)
 
-            ProgressRule(countdown: model.countdown, tint: phaseTint, height: Tokens.Rule.heightPopover)
-                .padding(.top, Tokens.Spacing.m)
+            ProgressRule(countdown: model.countdown, tint: phaseTint, height: Tokens.rulePopoverSize)
+                .padding(.top, Tokens.space3)
 
             TextField("What are you working on?", text: Binding(get: { model.labelDraft }, set: { model.labelDraft = $0 }))
-                .pomoFont(.body)
+                .font(Tokens.bodyFont)
                 .underlineField()
                 .onSubmit { Task { await model.commitLabel() } }
                 .accessibilityLabel("Label")
-                .padding(.top, Tokens.Spacing.l)
+                .padding(.top, Tokens.space4)
 
             controls
-                .padding(.top, Tokens.Spacing.l)
+                .padding(.top, Tokens.space4)
 
             if let e = model.lastError {
-                Text(e).pomoFont(.secondary).foregroundStyle(theme.danger)
+                Text(e).font(Tokens.smallFont).foregroundStyle(Tokens.danger)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, Tokens.Spacing.s)
+                    .padding(.top, Tokens.space2)
             }
         }
     }
@@ -78,7 +77,7 @@ public struct PopoverView: View {
     }
 
     private var countdownColor: Color {
-        model.countdown.status == .paused ? theme.inkMuted : theme.ink
+        model.countdown.status == .paused ? Tokens.muted : Tokens.ink
     }
 
     private var phaseAccessibility: String {
@@ -88,7 +87,7 @@ public struct PopoverView: View {
     }
 
     @ViewBuilder private var controls: some View {
-        VStack(spacing: Tokens.Spacing.m) {
+        VStack(spacing: Tokens.space3) {
             if model.isLive {
                 let paused = model.countdown.status == .paused
                 Button {
@@ -137,7 +136,7 @@ public struct PopoverView: View {
         Button {
             Task { await action() }
         } label: {
-            HStack(spacing: Tokens.Spacing.xs) {
+            HStack(spacing: Tokens.space1) {
                 Image(systemName: symbol).imageScale(.small)
                 Text(title)
             }
@@ -150,20 +149,20 @@ public struct PopoverView: View {
     // MARK: Connection states
 
     private var connecting: some View {
-        VStack(spacing: Tokens.Spacing.m) {
+        VStack(spacing: Tokens.space3) {
             ProgressView().controlSize(.small)
-            Text("Connecting to the Pomo daemon…").pomoFont(.secondary).foregroundStyle(theme.inkMuted)
+            Text("Connecting to the Pomo daemon…").font(Tokens.smallFont).foregroundStyle(Tokens.muted)
         }
         .frame(maxWidth: .infinity, minHeight: 140)
     }
 
     private func offline(_ message: String) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
-            PhaseLine(glyph: .offline, title: "Offline", tint: theme.danger)
+        VStack(alignment: .leading, spacing: Tokens.space3) {
+            PhaseLine(glyph: .offline, title: "Offline", tint: Tokens.danger)
             Text("The Pomo daemon is not running")
-                .pomoFont(.body, weight: .semibold)
+                .font(Tokens.bodyFont.weight(.semibold))
             Text(message)
-                .pomoFont(.secondary).foregroundStyle(theme.inkMuted)
+                .font(Tokens.smallFont).foregroundStyle(Tokens.muted)
                 .fixedSize(horizontal: false, vertical: true)
             Button { model.retry() } label: { Text("Retry") }
                 .buttonStyle(PomoPrimaryButtonStyle(tone: .ink, height: 44))
@@ -175,22 +174,22 @@ public struct PopoverView: View {
     // MARK: Footer
 
     private var footer: some View {
-        VStack(alignment: .leading, spacing: Tokens.Spacing.m) {
+        VStack(alignment: .leading, spacing: Tokens.space3) {
             Hairline()
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(alignment: .firstTextBaseline, spacing: Tokens.Spacing.s) {
-                        Text("Today").pomoFont(.secondary).foregroundStyle(theme.inkMuted)
+                    HStack(alignment: .firstTextBaseline, spacing: Tokens.space2) {
+                        Text("Today").font(Tokens.smallFont).foregroundStyle(Tokens.muted)
                         Text(model.isOnline ? formatDuration(ms: model.today.focusMs) : "—")
-                            .pomoFont(.numeral).foregroundStyle(theme.ink)
+                            .font(.numeral).foregroundStyle(Tokens.ink)
                     }
                     if model.isOnline, let last = model.lastBlockSummary {
-                        Text(last).pomoFont(.secondary).foregroundStyle(theme.inkMuted)
+                        Text(last).font(Tokens.smallFont).foregroundStyle(Tokens.muted)
                     }
                 }
                 .accessibilityElement(children: .combine)
                 Spacer()
-                HStack(spacing: Tokens.Spacing.xs) {
+                HStack(spacing: Tokens.space1) {
                     footerButton("chart.bar", "Statistics") { open("stats") }
                     footerButton("gearshape", "Settings") { open("settings") }
                     footerButton("power", "Quit Pomo") { NSApplication.shared.terminate(nil) }
@@ -201,7 +200,7 @@ public struct PopoverView: View {
 
     private func footerButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).foregroundStyle(theme.ink).frame(width: 28, height: 28).contentShape(Rectangle())
+            Image(systemName: symbol).foregroundStyle(Tokens.ink).frame(width: 28, height: 28).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)

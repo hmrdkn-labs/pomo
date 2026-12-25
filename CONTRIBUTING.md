@@ -9,8 +9,8 @@ Thanks for your interest. Pomo is small and opinionated; an issue before a large
   for every implementation.
 - **Vocabulary.** Use the terms in [CONTEXT.md](CONTEXT.md) (Block, Timer, Command, Event, Device, Daemon,
   Shell, Core). Prefer them over synonyms in code, docs and UI copy.
-- **Design.** UI changes follow [docs/ui-reference.md](docs/ui-reference.md) and `spec/tokens.json`. The
-  tokens are checked against the Swift constants by a test.
+- **Design.** UI changes follow [docs/ui-reference.md](docs/ui-reference.md) and `spec/tokens.json`. To change
+  a colour, size or spacing, change `spec/tokens.json`, then run `checks/lib/tokens-write`.
 - **Decisions.** Hard-to-reverse choices get a short ADR in [docs/adr](docs/adr).
 - **Privacy.** Nothing leaves a user's devices except iroh traffic. No telemetry, no accounts.
 

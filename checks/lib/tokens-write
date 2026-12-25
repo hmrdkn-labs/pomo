@@ -1,0 +1,72 @@
+#!/bin/bash
+# checks/lib/tokens-write           make the CSS and the Swift that checks/product/tokens.conf names
+# checks/lib/tokens-write --check   change nothing; one line for each problem or file that differs
+# It needs only checks/lib/tokens.jq beside it, so both files also work as copies in any product.
+here=$(cd "$(dirname "$0")" && pwd)
+cd "${CHECK_ROOT:-$here/../..}" || exit 1
+conf=checks/product/tokens.conf
+source="" css="" swift="" bad=0 n=0 check=${1:-}
+
+say() {
+  printf '%s:%s: %s\n' "$1" "$2" "$3"
+  bad=1
+}
+
+case "$check" in '' | --check) ;; *) say checks/lib/tokens-write 1 "takes nothing or --check, not '$check'"; exit 2 ;; esac
+if [ ! -f "$conf" ]; then
+  [ -z "$check" ] || { echo "tokens: $conf is not there, so there are no tokens to check"; exit 0; }
+  say "$conf" 1 "is not there: write the lines 'source <path>', and 'css <path>' or 'swift <path>' or both"
+  exit 1
+fi
+command -v jq >/dev/null || { say "$conf" 1 "jq is not on the PATH: macOS 15 and later ships it in /usr/bin"; exit 1; }
+
+while read -r key path || [ -n "$key" ]; do
+  n=$((n + 1))
+  case "$key" in
+    '' | '#'*) continue ;;
+    source | css | swift) ;;
+    *) say "$conf" "$n" "'$key' is not a key: use source, css or swift"; continue ;;
+  esac
+  [ -z "${!key}" ] || { say "$conf" "$n" "a second '$key' line: keep one"; continue; }
+  case "/$path/" in
+    // | //* | */../*) say "$conf" "$n" "'$key' names no path inside the product: write '$key <path>', from the product's folder"; continue ;;
+  esac
+  printf -v "$key" '%s' "$path"
+done <"$conf"
+[ "$bad" = 0 ] || exit 1
+[ -n "$source" ] || say "$conf" 1 "has no 'source' line: name the token file"
+[ -n "$css$swift" ] || say "$conf" 1 "has no 'css' and no 'swift' line: name at least one file to make"
+[ "$bad" = 0 ] || exit 1
+[ -z "$(printf '%s\n' "$source" "$css" "$swift" | grep . | sort | uniq -d)" ] ||
+  { say "$conf" 1 "names one path twice: give each file its own"; exit 1; }
+[ -f "$source" ] || { say "$source" 1 "is not there: copy docs/templates/tokens.json to it, or fix the 'source' line of $conf"; exit 1; }
+
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/tokens.XXXXXX") || exit 1
+trap 'rm -rf "$tmp"' EXIT
+make() {
+  jq -rs -L "$here" --arg file "$source" --arg css "$css" --arg swift "$swift" "include \"tokens\"; $1" "$source" 2>"$tmp/error"
+}
+
+if ! make problems >"$tmp/problems"; then
+  line=$(sed -n 's/.* at line \([0-9]*\),.*/\1/p' "$tmp/error" | head -n 1)
+  say "$source" "${line:-1}" "cannot be read as JSON: fix it near this line ($(head -n 1 "$tmp/error" | sed 's/^jq: //'))"
+elif [ -s "$tmp/problems" ]; then
+  cat "$tmp/problems"
+  bad=1
+fi
+[ "$bad" = 0 ] || exit 1
+
+for kind in css swift; do
+  path=${!kind}
+  [ -n "$path" ] || continue
+  if ! make "$kind" >"$tmp/made"; then
+    say "$source" 1 "gives no $kind: $(head -n 1 "$tmp/error"): report it to the foundation"
+  elif [ -z "$check" ]; then
+    mkdir -p "$(dirname "$path")" && cat "$tmp/made" >"$path" || say "$path" 1 "cannot be written: look at its folder"
+  elif [ ! -f "$path" ]; then
+    say "$path" 1 "is not there: run checks/lib/tokens-write"
+  elif ! cmp -s "$tmp/made" "$path"; then
+    say "$path" 1 "differs from what $source gives: change $source, never this file, then run checks/lib/tokens-write"
+  fi
+done
+exit "$bad"

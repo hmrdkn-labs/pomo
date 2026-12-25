@@ -5,7 +5,6 @@ import SwiftUI
 struct DevicesScreen: View {
     var devices: DevicesViewModel
     var sync: SyncCoordinator
-    @Environment(\.pomoTheme) private var theme
     @State private var scanning = false
     @State private var confirmRevoke: DeviceInfo?
     @FocusState private var ticketFocused: Bool
@@ -19,7 +18,7 @@ struct DevicesScreen: View {
                 syncSection
             }
             .scrollContentBackground(.hidden)
-            .background(theme.paper)
+            .background(Tokens.ground)
             .navigationTitle("Devices")
             .task { await devices.load() }
             .refreshable { await devices.load() }
@@ -43,24 +42,24 @@ struct DevicesScreen: View {
         Section("This device") {
             LabeledContent("Name", value: devices.ownName.isEmpty ? "–" : devices.ownName)
             LabeledContent("ID", value: String(devices.ownId.prefix(12)))
-                .font(.system(size: Tokens.TypeSize.secondary, design: .monospaced))
+                .font(Tokens.smallFont.monospaced())
         }
-        .listRowBackground(theme.paperRaised)
+        .listRowBackground(Tokens.raised)
     }
 
     private var pairedDevices: some View {
         Section("Paired devices") {
             if devices.devices.isEmpty {
                 Text("None yet. Scan the QR code shown on your Mac, or paste its ticket below.")
-                    .font(.system(size: Tokens.TypeSize.secondary)).foregroundStyle(theme.inkMuted)
+                    .font(Tokens.smallFont).foregroundStyle(Tokens.muted)
             }
             ForEach(devices.devices) { d in
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(d.name.isEmpty ? String(d.deviceId.prefix(8)) : d.name)
                         Text(d.revoked ? "Revoked" : (d.paired ? "Paired" : "Not paired"))
-                            .font(.system(size: Tokens.TypeSize.secondary))
-                            .foregroundStyle(d.revoked ? theme.danger : theme.inkMuted)
+                            .font(Tokens.smallFont)
+                            .foregroundStyle(d.revoked ? Tokens.danger : Tokens.muted)
                     }
                     Spacer()
                     if !d.revoked {
@@ -71,10 +70,10 @@ struct DevicesScreen: View {
                 }
             }
             if let e = devices.actionError {
-                Text(e).foregroundStyle(theme.danger).font(.system(size: Tokens.TypeSize.secondary))
+                Text(e).foregroundStyle(Tokens.danger).font(Tokens.smallFont)
             }
         }
-        .listRowBackground(theme.paperRaised)
+        .listRowBackground(Tokens.raised)
     }
 
     private var pairing: some View {
@@ -85,7 +84,7 @@ struct DevicesScreen: View {
                 .lineLimit(1...3)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                .font(.system(size: Tokens.TypeSize.secondary, design: .monospaced))
+                .font(Tokens.smallFont.monospaced())
                 .accessibilityIdentifier("devices.ticket")
                 .focused($ticketFocused)
             if !devices.joinTicket.isEmpty {
@@ -97,8 +96,8 @@ struct DevicesScreen: View {
                 .accessibilityIdentifier("devices.pair")
             }
             if let m = devices.joinMessage {
-                Text(m).font(.system(size: Tokens.TypeSize.secondary))
-                    .foregroundStyle(devices.joinFailed ? theme.danger : theme.ink)
+                Text(m).font(Tokens.smallFont)
+                    .foregroundStyle(devices.joinFailed ? Tokens.danger : Tokens.ink)
                     .accessibilityIdentifier("devices.joinMessage")
             }
         } header: {
@@ -106,7 +105,7 @@ struct DevicesScreen: View {
         } footer: {
             Text("On your Mac run `pomo pair offer`, or open Settings in the Pomo menu bar app, and scan the code. The ticket works once and expires after five minutes.")
         }
-        .listRowBackground(theme.paperRaised)
+        .listRowBackground(Tokens.raised)
     }
 
     private var syncSection: some View {
@@ -126,22 +125,22 @@ struct DevicesScreen: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(devices.name(for: r.deviceId))
                     if let e = r.error {
-                        Text(e).foregroundStyle(theme.danger)
+                        Text(e).foregroundStyle(Tokens.danger)
                     } else {
-                        Text("Sent \(r.sent ?? 0), received \(r.received ?? 0)").foregroundStyle(theme.inkMuted)
+                        Text("Sent \(r.sent ?? 0), received \(r.received ?? 0)").foregroundStyle(Tokens.muted)
                     }
                 }
-                .font(.system(size: Tokens.TypeSize.secondary))
+                .font(Tokens.smallFont)
             }
             if let e = sync.lastError, sync.lastResults.isEmpty {
-                Text(e).foregroundStyle(theme.danger).font(.system(size: Tokens.TypeSize.secondary))
+                Text(e).foregroundStyle(Tokens.danger).font(Tokens.smallFont)
             }
         } header: {
             Text("Sync")
         } footer: {
             Text(syncFooter)
         }
-        .listRowBackground(theme.paperRaised)
+        .listRowBackground(Tokens.raised)
     }
 
     private var syncFooter: String {
@@ -176,9 +175,9 @@ private struct ScannerSheet: View {
                 }
                 .ignoresSafeArea()
                 Text(status)
-                    .padding(Tokens.Spacing.m)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Tokens.Radius.surface))
-                    .padding(Tokens.Spacing.l)
+                    .padding(Tokens.space3)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Tokens.surfaceRadius))
+                    .padding(Tokens.space4)
                     .accessibilityAddTraits(.updatesFrequently)
             }
             .navigationTitle("Scan to pair")

@@ -4,7 +4,6 @@ import SwiftUI
 struct SettingsScreen: View {
     var settings: PomoSettings
     var devices: DevicesViewModel
-    @Environment(\.pomoTheme) private var theme
 
     var body: some View {
         NavigationStack {
@@ -19,15 +18,15 @@ struct SettingsScreen: View {
                 } footer: {
                     Text("Used when this iPhone starts a block. Blocks started on another device keep that device's length.")
                 }
-                .listRowBackground(theme.paperRaised)
+                .listRowBackground(Tokens.raised)
                 Section("About") {
                     LabeledContent("Device", value: devices.ownName)
                     LabeledContent("Data", value: "On this iPhone and your paired devices only")
                 }
-                .listRowBackground(theme.paperRaised)
+                .listRowBackground(Tokens.raised)
             }
             .scrollContentBackground(.hidden)
-            .background(theme.paper)
+            .background(Tokens.ground)
             .navigationTitle("Settings")
             .task { await devices.load() }
         }

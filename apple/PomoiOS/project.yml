@@ -42,6 +42,8 @@ targets:
         product: PomoLive
       - package: PomoUI
         product: PomoUI
+      - package: PomoUI
+        product: PomoPhone
       - target: PomoWidgets
         embed: true
     settings:
@@ -55,7 +57,8 @@ targets:
         CFBundleDisplayName: Pomo
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        UILaunchScreen: {}
+        UILaunchScreen:
+          UIColorName: Ground
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         UIApplicationSceneManifest:

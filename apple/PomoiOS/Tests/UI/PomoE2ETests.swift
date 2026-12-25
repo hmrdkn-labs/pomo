@@ -30,7 +30,7 @@ final class PomoE2ETests: XCTestCase {
     func test01_timerFlow() throws {
         try ensureIdle()
         XCTAssertEqual(phase().label, "Ready")
-        let start = app.buttons["Start focus · 25 min"]
+        let start = app.buttons["Start focus"]
         XCTAssertTrue(start.waitForExistence(timeout: 10))
         shot("timer-idle")
 
@@ -83,14 +83,14 @@ final class PomoE2ETests: XCTestCase {
 
         // Skip ends the block.
         app.buttons["Skip"].tap()
-        XCTAssertTrue(app.buttons["Start focus · 25 min"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Start focus"].waitForExistence(timeout: 5))
         XCTAssertEqual(phase().label, "Ready")
-        XCTAssertTrue(app.staticTexts["Last: focus skipped"].exists, "last block summary after skip")
+        XCTAssertTrue(todayRow(endingWith: "skipped").waitForExistence(timeout: 5), "today's list says the block was skipped")
         shot("timer-after-skip")
 
         // Kind picker: a short break.
         app.segmentedControls.buttons["Short break"].tap()
-        let startBreak = app.buttons["Start short break · 5 min"]
+        let startBreak = app.buttons["Start short break"]
         XCTAssertTrue(startBreak.waitForExistence(timeout: 5))
         shot("timer-kind-picker")
         startBreak.tap()
@@ -101,28 +101,27 @@ final class PomoE2ETests: XCTestCase {
 
         // Stop abandons.
         app.buttons["Stop"].tap()
-        XCTAssertTrue(app.staticTexts["Last: short break abandoned"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Start '")).firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(phase().label, "Ready")
 
         // A second focus block so Stats has more than one label and Stop is covered on focus too.
         app.segmentedControls.buttons["Focus"].tap()
-        app.buttons["Start focus · 25 min"].tap()
+        app.buttons["Start focus"].tap()
         XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 10))
         sleep(2)
         app.buttons["Stop"].tap()
-        XCTAssertTrue(app.staticTexts["Last: focus abandoned"].waitForExistence(timeout: 5))
+        XCTAssertTrue(todayRow(endingWith: "stopped").waitForExistence(timeout: 5), "today's list says the block was stopped")
     }
 
-    // MARK: 2 Devices: scanner sheet, paste, join
+    // MARK: 2 Devices: scanner, paste, join
 
-    func test02a_scannerSheet() throws {
-        app.tabBars.buttons["Devices"].tap()
-        XCTAssertTrue(app.navigationBars["Devices"].waitForExistence(timeout: 5))
+    func test02a_scanner() throws {
+        openDevices()
         shot("devices-before-pairing")
 
-        // The scanner sheet opens. The simulator has no camera: expect the "no camera" or the "access is off" text.
+        // The scanner opens. The simulator has no camera: expect the "no camera" or the "access is off" text.
         app.buttons["Scan QR code"].tap()
-        XCTAssertTrue(app.navigationBars["Scan to pair"].waitForExistence(timeout: 5), "scanner sheet opened")
+        XCTAssertTrue(app.navigationBars["Scan to pair"].waitForExistence(timeout: 5), "scanner opened")
         let cameraAlert = springboard.alerts.firstMatch
         if cameraAlert.waitForExistence(timeout: 3) {
             shot("scanner-camera-permission")
@@ -134,14 +133,15 @@ final class PomoE2ETests: XCTestCase {
         let unavailable = app.staticTexts.matching(NSPredicate(
             format: "label BEGINSWITH 'No camera is available' OR label BEGINSWITH 'Camera access is off'"
         )).firstMatch
-        XCTAssertTrue(unavailable.waitForExistence(timeout: 10), "scanner sheet explains why there is no camera")
-        shot("scanner-sheet-\(cameraStateName(unavailable.label))")
-        app.buttons["Cancel"].tap()
-        XCTAssertTrue(app.navigationBars["Devices"].waitForExistence(timeout: 5), "sheet dismissed")
+        XCTAssertTrue(unavailable.waitForExistence(timeout: 10), "the scanner explains why there is no camera")
+        shot("scanner-\(cameraStateName(unavailable.label))")
+        app.navigationBars.buttons["Devices"].tap()
+        XCTAssertTrue(app.navigationBars["Devices"].waitForExistence(timeout: 5), "back on Devices")
+        closeSettings()
     }
 
     func test02b_pasteTicketAndJoin() throws {
-        app.tabBars.buttons["Devices"].tap()
+        openDevices()
         try pairWithMac(screenshotName: "devices-paired")
         XCTAssertTrue(try daemon.peers().contains { ($0["paired"] as? Bool) == true && ($0["revoked"] as? Bool) != true },
                       "the daemon lists the phone as a paired device")
@@ -158,7 +158,7 @@ final class PomoE2ETests: XCTestCase {
         XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 30), "block started on the Mac shows on the phone")
         try eventually("label from the Mac", timeout: 5) { (self.app.textFields["Label"].value as? String) == "from-mac" }
         XCTAssertEqual(phase().label, "Focus")
-        XCTAssertFalse(app.staticTexts["timer.source"].exists, "a user-issued block shows no agent tag")
+        XCTAssertEqual(source().label, "started by you")
         shot("cross-mac-started-on-phone")
 
         // Phone -> Mac: pause in the app, the daemon must see it.
@@ -171,19 +171,21 @@ final class PomoE2ETests: XCTestCase {
         try daemon.command("resume")
         XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 30), "resume from the Mac reaches the phone")
         try daemon.command("stop")
-        XCTAssertTrue(app.buttons["Start focus · 25 min"].waitForExistence(timeout: 30), "stop from the Mac reaches the phone")
+        XCTAssertTrue(app.buttons["Start focus"].waitForExistence(timeout: 30), "stop from the Mac reaches the phone")
 
         // An agent's block carries its name.
         try daemon.start(minutes: 25, label: "from-agent", source: "agent:e2e-claude")
         XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 30))
-        XCTAssertTrue(app.staticTexts["timer.source"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.staticTexts["timer.source"].label, "Started by e2e-claude")
+        XCTAssertTrue(source().waitForExistence(timeout: 5))
+        XCTAssertEqual(source().label, "started by e2e-claude")
+        XCTAssertTrue(app.staticTexts["from-agent"].exists, "an agent's label is a text, not a field")
+        XCTAssertFalse(app.textFields["Label"].exists)
         shot("cross-agent-block")
         try daemon.command("stop")
-        XCTAssertTrue(app.buttons["Start focus · 25 min"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["Start focus"].waitForExistence(timeout: 30))
 
         // Revoke from the app; afterwards events stop flowing both ways.
-        app.tabBars.buttons["Devices"].tap()
+        openDevices()
         let row = app.buttons["Revoke e2e-mac"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
@@ -195,31 +197,32 @@ final class PomoE2ETests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Revoked"].waitForExistence(timeout: 5), "row says Revoked")
         shot("devices-revoked")
 
+        closeSettings()
         try daemon.start(minutes: 25, label: "after-revoke-mac")
-        app.tabBars.buttons["Timer"].tap()
         sleep(12)
-        XCTAssertTrue(app.buttons["Start focus · 25 min"].exists, "a block started on the Mac after revoke does not reach the phone")
+        XCTAssertTrue(app.buttons["Start focus"].exists, "a block started on the Mac after revoke does not reach the phone")
         XCTAssertNotEqual(phase().label, "Focus")
         try daemon.stopIfLive()
 
-        app.buttons["Start focus · 25 min"].tap()
+        app.buttons["Start focus"].tap()
         allowNotificationsIfAsked()
         XCTAssertTrue(app.buttons["Stop"].waitForExistence(timeout: 10))
         sleep(10)
         XCTAssertEqual(try daemon.timerStatus(), "idle", "a block started on the phone after revoke does not reach the Mac")
         app.buttons["Stop"].tap()
-        XCTAssertTrue(app.buttons["Start focus · 25 min"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Start focus"].waitForExistence(timeout: 5))
     }
 
     // MARK: 4 Stats and Settings
 
     func test04_statsAndSettings() throws {
         app.tabBars.buttons["Stats"].tap()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["This week"].exists)
-        XCTAssertTrue(app.staticTexts["Streak"].exists)
+        XCTAssertTrue(app.navigationBars["Stats"].waitForExistence(timeout: 10))
+        XCTAssertTrue(element("label BEGINSWITH 'Last 7 days, '").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("label BEGINSWITH 'Today, '").exists)
+        XCTAssertTrue(element("label == 'Streak'").exists)
         // test01 ran focus blocks labelled "e2e focus": the label ranking lists it with a duration.
-        let ranked = app.staticTexts["e2e focus"]
+        let ranked = element("label BEGINSWITH 'e2e focus, '")
         for _ in 0..<4 where !ranked.exists { app.swipeUp() }
         XCTAssertTrue(ranked.exists, "label ranking lists the label used in test01")
         app.swipeDown(); app.swipeDown(); app.swipeDown()
@@ -227,15 +230,18 @@ final class PomoE2ETests: XCTestCase {
         app.swipeUp()
         shot("stats-scrolled")
 
-        app.tabBars.buttons["Settings"].tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Focus: 25 min"].exists)
-        XCTAssertTrue(app.staticTexts["Short break: 5 min"].exists)
-        // The app was just launched and the Devices tab never opened: Settings must still show this device's name.
+        // The sheet opens from this tab too, and closes by its button and by a swipe down.
+        openSettings()
+        app.navigationBars["Settings"].swipeDown(velocity: .fast)
+        XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5), "swiped away")
+        openSettings()
+        XCTAssertTrue(element("value == '25 min' OR label CONTAINS '25 min'").exists, "the focus length is read out")
+        // The app was just launched and Devices never opened: Settings must still show this device's name.
         let name = UIDevice.current.name
         let aboutDevice = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", name, name)).firstMatch
         XCTAssertTrue(aboutDevice.waitForExistence(timeout: 5), "About shows the device name")
         shot("settings")
+        closeSettings()
     }
 
     // MARK: 5 Notification
@@ -244,7 +250,7 @@ final class PomoE2ETests: XCTestCase {
         try ensurePaired()
         app.tabBars.buttons["Timer"].tap()
         selectFocusKind()
-        XCTAssertTrue(app.buttons["Start focus · 25 min"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Start focus"].waitForExistence(timeout: 10))
 
         // Mac starts a 0.2 min (12 s) block; the phone schedules a notification when it sees the event.
         try daemon.start(minutes: 0.2, label: "short e2e")
@@ -281,7 +287,7 @@ final class PomoE2ETests: XCTestCase {
         let label = app.textFields["Label"]
         label.tap()
         label.typeText("live activity\n")
-        app.buttons["Start focus · 25 min"].tap()
+        app.buttons["Start focus"].tap()
         allowNotificationsIfAsked()
         XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 10))
         sleep(2)
@@ -355,6 +361,32 @@ final class PomoE2ETests: XCTestCase {
     // MARK: Helpers
 
     func phase() -> XCUIElement { app.staticTexts["timer.phase"] }
+    func source() -> XCUIElement { app.descendants(matching: .any)["timer.source"].firstMatch }
+
+    func element(_ predicate: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: predicate)).firstMatch
+    }
+
+    /// A row of today's blocks is one element that ends with how the block ended.
+    func todayRow(endingWith word: String) -> XCUIElement { element("label ENDSWITH ', \(word)'") }
+
+    func openSettings() {
+        app.buttons["Settings"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+    }
+
+    func openDevices() {
+        openSettings()
+        app.buttons["Devices"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Devices"].waitForExistence(timeout: 5))
+    }
+
+    /// Closes the sheet, from Devices too.
+    func closeSettings() {
+        if app.navigationBars["Devices"].exists { app.navigationBars.buttons["Settings"].tap() }
+        app.navigationBars["Settings"].buttons["Close"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
+    }
 
     func remainingSeconds() throws -> Int {
         let label = app.staticTexts["timer.countdown"].label
@@ -393,9 +425,8 @@ final class PomoE2ETests: XCTestCase {
         alert.buttons["Allow"].tap()
     }
 
-    /// Pastes a fresh ticket from the daemon into the Devices tab and joins.
+    /// Pastes a fresh ticket from the daemon into the open Devices screen, joins and closes Settings.
     func pairWithMac(screenshotName: String) throws {
-        app.tabBars.buttons["Devices"].tap()
         let field = app.textFields["devices.ticket"]
         for _ in 0..<5 where !field.isHittable { app.swipeUp() }
         field.tap()
@@ -407,11 +438,12 @@ final class PomoE2ETests: XCTestCase {
         for _ in 0..<5 where !app.staticTexts["devices.joinMessage"].exists { app.swipeUp() }
         app.swipeDown(); app.swipeDown(); app.swipeDown()
         shot(screenshotName)
+        closeSettings()
     }
 
     func ensurePaired() throws {
-        app.tabBars.buttons["Devices"].tap()
-        if app.buttons["Revoke e2e-mac"].waitForExistence(timeout: 3) { return }
+        openDevices()
+        if app.buttons["Revoke e2e-mac"].waitForExistence(timeout: 3) { return closeSettings() }
         try pairWithMac(screenshotName: "devices-repaired")
     }
 

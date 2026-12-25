@@ -2,39 +2,35 @@ import PomoKit
 import PomoUI
 import SwiftUI
 
+/// This device, the paired ones, pairing and Sync. Pushed inside the Settings sheet.
 struct DevicesScreen: View {
     var devices: DevicesViewModel
     var sync: SyncCoordinator
-    @State private var scanning = false
     @State private var confirmRevoke: DeviceInfo?
     @FocusState private var ticketFocused: Bool
 
     var body: some View {
-        NavigationStack {
-            List {
-                thisDevice
-                pairedDevices
-                pairing
-                syncSection
+        List {
+            thisDevice
+            pairedDevices
+            pairing
+            syncSection
+        }
+        .navigationTitle("Devices")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await devices.load() }
+        .refreshable { await devices.load() }
+        .confirmationDialog(
+            "Revoke \(confirmRevoke?.name ?? "device")?", isPresented: Binding(
+                get: { confirmRevoke != nil }, set: { if !$0 { confirmRevoke = nil } }
+            ), titleVisibility: .visible
+        ) {
+            Button("Revoke", role: .destructive) {
+                if let d = confirmRevoke { Task { await devices.revoke(d) } }
+                confirmRevoke = nil
             }
-            .scrollContentBackground(.hidden)
-            .background(Tokens.ground)
-            .navigationTitle("Devices")
-            .task { await devices.load() }
-            .refreshable { await devices.load() }
-            .sheet(isPresented: $scanning) { ScannerSheet(devices: devices, isPresented: $scanning) }
-            .confirmationDialog(
-                "Revoke \(confirmRevoke?.name ?? "device")?", isPresented: Binding(
-                    get: { confirmRevoke != nil }, set: { if !$0 { confirmRevoke = nil } }
-                ), titleVisibility: .visible
-            ) {
-                Button("Revoke", role: .destructive) {
-                    if let d = confirmRevoke { Task { await devices.revoke(d) } }
-                    confirmRevoke = nil
-                }
-            } message: {
-                Text("It stops receiving your events. Pair it again to restore it.")
-            }
+        } message: {
+            Text("It stops receiving your events. Pair it again to restore it.")
         }
     }
 
@@ -44,14 +40,13 @@ struct DevicesScreen: View {
             LabeledContent("ID", value: String(devices.ownId.prefix(12)))
                 .font(Tokens.smallFont.monospaced())
         }
-        .listRowBackground(Tokens.raised)
     }
 
     private var pairedDevices: some View {
         Section("Paired devices") {
             if devices.devices.isEmpty {
                 Text("None yet. Scan the QR code shown on your Mac, or paste its ticket below.")
-                    .font(Tokens.smallFont).foregroundStyle(Tokens.muted)
+                    .font(Tokens.smallFont).foregroundStyle(.secondary)
             }
             ForEach(devices.devices) { d in
                 HStack {
@@ -59,12 +54,13 @@ struct DevicesScreen: View {
                         Text(d.name.isEmpty ? String(d.deviceId.prefix(8)) : d.name)
                         Text(d.revoked ? "Revoked" : (d.paired ? "Paired" : "Not paired"))
                             .font(Tokens.smallFont)
-                            .foregroundStyle(d.revoked ? Tokens.danger : Tokens.muted)
+                            .foregroundStyle(.secondary)
                     }
                     Spacer()
                     if !d.revoked {
                         Button("Revoke", role: .destructive) { confirmRevoke = d }
                             .buttonStyle(.borderless)
+                            .foregroundStyle(Tokens.danger)
                             .accessibilityLabel("Revoke \(d.name)")
                     }
                 }
@@ -73,12 +69,11 @@ struct DevicesScreen: View {
                 Text(e).foregroundStyle(Tokens.danger).font(Tokens.smallFont)
             }
         }
-        .listRowBackground(Tokens.raised)
     }
 
     private var pairing: some View {
         Section {
-            Button { scanning = true } label: { Label("Scan QR code", systemImage: "qrcode.viewfinder") }
+            NavigationLink { ScannerScreen(devices: devices) } label: { Label("Scan QR code", systemImage: "qrcode.viewfinder") }
                 .frame(minHeight: 44)
             TextField("Or paste a pairing ticket", text: Bindable(devices).joinTicket, axis: .vertical)
                 .lineLimit(1...3)
@@ -97,7 +92,7 @@ struct DevicesScreen: View {
             }
             if let m = devices.joinMessage {
                 Text(m).font(Tokens.smallFont)
-                    .foregroundStyle(devices.joinFailed ? Tokens.danger : Tokens.ink)
+                    .foregroundStyle(devices.joinFailed ? Tokens.danger : .primary)
                     .accessibilityIdentifier("devices.joinMessage")
             }
         } header: {
@@ -105,7 +100,6 @@ struct DevicesScreen: View {
         } footer: {
             Text("On your Mac run `pomo pair offer`, or open Settings in the Pomo menu bar app, and scan the code. The ticket works once and expires after five minutes.")
         }
-        .listRowBackground(Tokens.raised)
     }
 
     private var syncSection: some View {
@@ -127,7 +121,7 @@ struct DevicesScreen: View {
                     if let e = r.error {
                         Text(e).foregroundStyle(Tokens.danger)
                     } else {
-                        Text("Sent \(r.sent ?? 0), received \(r.received ?? 0)").foregroundStyle(Tokens.muted)
+                        Text("Sent \(r.sent ?? 0), received \(r.received ?? 0)").foregroundStyle(.secondary)
                     }
                 }
                 .font(Tokens.smallFont)
@@ -140,7 +134,6 @@ struct DevicesScreen: View {
         } footer: {
             Text(syncFooter)
         }
-        .listRowBackground(Tokens.raised)
     }
 
     private var syncFooter: String {
@@ -150,43 +143,37 @@ struct DevicesScreen: View {
     }
 }
 
-/// The scanner in a sheet. A recognised ticket pairs and closes the sheet; any other code is ignored.
-private struct ScannerSheet: View {
+/// The scanner. A recognised ticket pairs and goes back; any other code is ignored.
+private struct ScannerScreen: View {
     var devices: DevicesViewModel
-    @Binding var isPresented: Bool
+    @Environment(\.dismiss) private var dismiss
     @State private var gate = ScanGate()
     @State private var status = "Point the camera at the QR code on your Mac."
 
     var body: some View {
-        NavigationStack {
-            ZStack(alignment: .bottom) {
-                QRScannerView { payload in
-                    guard let ticket = gate.accept(payload, now: Date()) else { return }
-                    status = "Pairing…"
-                    Task {
-                        devices.joinTicket = ticket
-                        await devices.join()
-                        if devices.joinFailed {
-                            status = devices.joinMessage ?? "Pairing failed."
-                        } else {
-                            isPresented = false
-                        }
-                    }
+        QRScannerView { payload in
+            guard let ticket = gate.accept(payload, now: Date()) else { return }
+            status = "Pairing…"
+            Task {
+                devices.joinTicket = ticket
+                await devices.join()
+                if devices.joinFailed {
+                    status = devices.joinMessage ?? "Pairing failed."
+                } else {
+                    dismiss()
                 }
-                .ignoresSafeArea()
-                Text(status)
-                    .padding(Tokens.space3)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Tokens.surfaceRadius))
-                    .padding(Tokens.space4)
-                    .accessibilityAddTraits(.updatesFrequently)
             }
-            .navigationTitle("Scan to pair")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { isPresented = false } } }
-            // The preview is black or a camera feed: keep the status pill and Cancel legible in either appearance.
-            .preferredColorScheme(.dark)
-            .foregroundStyle(.white)
-            .tint(.white)
         }
+        // The bar above keeps its own ground, so its words never stand on the camera picture.
+        .ignoresSafeArea(edges: .bottom)
+        .overlay(alignment: .bottom) {
+            Text(status)
+                .padding(Tokens.space3)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Tokens.surfaceRadius))
+                .padding(Tokens.space4)
+                .accessibilityAddTraits(.updatesFrequently)
+        }
+        .navigationTitle("Scan to pair")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

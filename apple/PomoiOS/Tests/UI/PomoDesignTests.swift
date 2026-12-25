@@ -9,7 +9,7 @@ import XCTest
 /// `XCUIDevice.shared.appearance` and puts it back to light when it ends.
 ///
 /// The assertions check what the design promises and the app must keep: phase text, the serif countdown element,
-/// the primary button changing with the Timer, and the four quiet buttons while a block is live.
+/// the primary button changing with the Timer, and the four grey buttons while a block is live.
 final class PomoDesignTests: XCTestCase {
     var app: XCUIApplication!
     let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -44,7 +44,7 @@ final class PomoDesignTests: XCTestCase {
         let label = app.textFields["Label"]
         label.tap()
         label.typeText("Write the design doc\n")
-        app.buttons["Start focus · 25 min"].tap()
+        app.buttons["Start focus"].tap()
         allowNotificationsIfAsked()
         XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts["timer.phase"].label, "Focus")
@@ -62,7 +62,7 @@ final class PomoDesignTests: XCTestCase {
 
         // Break.
         app.segmentedControls.buttons["Short break"].tap()
-        app.buttons["Start short break · 5 min"].tap()
+        app.buttons["Start short break"].tap()
         XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 10))
         XCTAssertEqual(app.staticTexts["timer.phase"].label, "Short break")
         sleep(2)
@@ -70,26 +70,29 @@ final class PomoDesignTests: XCTestCase {
         app.buttons["Stop"].tap()
         XCTAssertTrue(anyStart.waitForExistence(timeout: 10))
 
-        // Stats, Devices, Settings.
+        // Stats, Settings, Devices.
         app.tabBars.buttons["Stats"].tap()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Stats"].waitForExistence(timeout: 10))
         sleep(1)
         shot("stats", suffix)
         app.swipeUp()
         shot("stats-scrolled", suffix)
-        app.tabBars.buttons["Devices"].tap()
+        app.buttons["Settings"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        shot("settings", suffix)
+        app.buttons["Devices"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Devices"].waitForExistence(timeout: 5))
         sleep(1)
         shot("devices", suffix)
-        app.tabBars.buttons["Settings"].tap()
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
-        shot("settings", suffix)
+        app.navigationBars.buttons["Settings"].tap()
+        app.navigationBars["Settings"].buttons["Close"].tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
 
         // Live Activity: Dynamic Island on the Home Screen, then the Lock Screen.
         app.tabBars.buttons["Timer"].tap()
         let focus = app.segmentedControls.buttons["Focus"]
         if focus.exists, !focus.isSelected { focus.tap() }
-        app.buttons["Start focus · 25 min"].tap()
+        app.buttons["Start focus"].tap()
         XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 10))
         sleep(2)
         XCUIDevice.shared.press(.home)

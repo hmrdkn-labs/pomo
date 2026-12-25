@@ -8,7 +8,7 @@ Mac's `pomod` it shares one Timer and one history.
 | --- | --- |
 | `ffi/` | `pomo-ffi` crate: `PomoCore` object, records, `PomoListener` callback |
 | `apple/PomoKit` | Swift package: `PomoKit` (FFI adapter implementing PomoUI's `PomoAPI`/`DevicesAPI`, `SyncCoordinator`), `PomoLive` (pure Swift: notification, Live Activity and widget logic) |
-| `apple/shared` | `PomoUI`: design tokens, view-models, countdown logic (shared with the Mac app) |
+| `apple/shared` | `PomoUI`: design tokens, view-models, countdown logic (shared with the Mac app); `PomoPhone`: the content of the Timer and Stats screens, which also compiles on the Mac |
 | `apple/PomoiOS` | this app: `Sources/App`, `Sources/Widgets`, `Tests`, `project.yml` |
 
 ## Build
@@ -44,8 +44,8 @@ A widget-only build: `-scheme PomoWidgets`. A device-SDK build: `-sdk iphoneos -
 
 ## End-to-end UI tests
 
-`Tests/UI` (`PomoUITests`) drives the real app in a simulator against a real `pomod`: timer controls, scanner
-sheet, paste-ticket pairing, Mac ↔ phone sync, revoke, Stats and Settings, the block-end notification banner,
+`Tests/UI` (`PomoUITests`) drives the real app in a simulator against a real `pomod`: timer controls, the
+scanner, paste-ticket pairing, Mac ↔ phone sync, revoke, Stats and Settings, the block-end notification banner,
 the Live Activity on the Lock Screen and the Home Screen widget. Tests run in name order and share app data.
 
 ```sh
@@ -64,15 +64,15 @@ to the Home Screen per run. Run only one `xcodebuild` at a time.
 
 - Camera states: the scanner test accepts "No camera is available" (default) or "Camera access is off"; get the
   latter with `xcrun simctl privacy <id> revoke camera dev.hamardikan.pomo.ios` and
-  `-only-testing:PomoUITests/PomoE2ETests/test02a_scannerSheet`.
+  `-only-testing:PomoUITests/PomoE2ETests/test02a_scanner`.
 - Unsigned builds (`CODE_SIGNING_ALLOWED=NO`) carry no App Group entitlement, so the widget cannot read the
   app's snapshot and shows zero. To check its data, build ad hoc instead (`CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual
   CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=YES`) and add `TEST_RUNNER_POMO_E2E_SIGNED=1`.
 - Lock Screen: the test presses the lock button through the private `pressLockButton` selector; Live Activities ask
   for permission on first use (the test taps Allow).
 
-`Tests/UI/PomoDesignTests.swift` needs no daemon: it walks Timer (idle, running, paused, break), Stats, Devices,
-Settings, the Dynamic Island and the Lock Screen and saves `redesign-ios-<screen>-<light|dark>.png` into
+`Tests/UI/PomoDesignTests.swift` needs no daemon: it walks Timer (idle, running, paused, break), Stats, Settings,
+Devices, the Dynamic Island and the Lock Screen and saves `redesign-ios-<screen>-<light|dark>.png` into
 `TEST_RUNNER_POMO_DESIGN_SHOTS`. Run it once in the simulator's current appearance, then switch
 (`xcrun simctl ui <id> appearance dark`) and run again with `TEST_RUNNER_POMO_DESIGN_APPEARANCE=dark`, which only
 names the files; switch back to `light` afterwards.
@@ -96,7 +96,7 @@ names the files; switch back to `light` afterwards.
 ## Pair with the Mac
 
 On the Mac run `pomo pair offer` (prints a QR code and a `pomo-pair:...` ticket), or use the Devices section of the
-menu bar app's Settings. On the iPhone open **Devices → Scan QR code**, or paste the ticket. Both screens then list the other
+menu bar app's Settings. On the iPhone press the gear, then **Devices → Scan QR code**, or paste the ticket. Both screens then list the other
 device. Pair once; afterwards the phone syncs by device id (the address is remembered, and iroh finds the Mac
 through its relays when the addresses change). The ticket works once and expires after five minutes.
 

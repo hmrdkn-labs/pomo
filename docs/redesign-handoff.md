@@ -1,6 +1,6 @@
-# Redesign: parked on 2026-12-23
+# Redesign: where it stands
 
-Parked by Dika because building both apps takes too much of the build Mac. **Start nothing until he says to resume.**
+Resumed by Dika on 2026-12-25. Builds on the build Mac wait until another project's launch is done; editing goes on.
 Remove this file before the redesign goes to `main`.
 
 ## Chosen
@@ -22,22 +22,19 @@ Branch `t3/02bcf0e3`, in its own worktree, on top of `a391628`. Not merged, not 
 | `822fce1` | Only our own type sizes as tokens; ordinary text uses Apple's text styles |
 | `b14c587` | Signature line, list of signed blocks, week picture, totals by who started a block, a typed label that survives an agent's block |
 | `c1737f5` | `Tokens.swift` made from `spec/tokens.json` by `checks/lib/tokens-write`; six colours renamed in both apps |
+| `8896c7a` | Fixed colours no longer hang off the main thread |
 
 ## Checked, and not
 
-- **`c1737f5` has never been compiled, tested or drawn.** Only `checks/lib/tokens-write --check` passes on it. The round that would have checked it was taken out of the queue.
-- The last full round ran just before `b14c587` was committed. Mac and iPhone apps built, `PomoKit` passed 19 tests, `apple/shared` passed 90 of 91.
-  The failure: `textTypedDuringABlockBelongsToThatBlock` (`LabelDraftTests.swift:120`), the ended block kept its old label. No later full run shows whether it is fixed.
-- The pictures in `docs/slices/01-shared/pictures/` are from that same round, so from before the renamed colours.
-- The report and evidence of the shared slice are not written.
+At `8896c7a`: `apple/shared` passes 86 tests and the Mac app builds. Not yet run at this commit: `MenuBarGlyphTests`, `PomoKit`, the unsigned iPhone
+build, `make-icons.swift`, the proof that each new test can fail, and new pictures.
 
 ## Next step
 
-1. In the worktree of `t3/02bcf0e3`, run one round: `swift test` in `apple/shared` and `apple/PomoKit`, `swift build` and `MenuBarGlyphTests` in
-   `apple/PomoMac`, the unsigned iPhone build for a generic device, `make-icons.swift`, and new pictures. The script and the picture programs are saved in
-   `docs/slices/01-shared/tools/`; `round.sh` expects them in `/tmp/pomo-shots/`.
-2. Fix what fails, the label test first. Look at the Live Activity and the menu bar item: they force dark, and colours now follow the system by themselves.
-3. Review the diff and the pictures against the sketches, fill in the report and evidence, merge into `redesign`.
+1. Copy `docs/slices/01-shared/tools/` to `/tmp/pomo-shots/` (sources under `PomoMac/Sources/`) and run
+   `round.sh menubar kit ios shots popover icons mut` in one go, with a time limit.
+2. Look at the pictures, finish `docs/slices/01-shared/evidence.md`, merge into `redesign`.
+3. Start the Mac and iPhone orchestrators side by side (`docs/slices/02-mac/prompt.md`, `docs/slices/03-iphone/prompt.md`).
 
 ## Open after that
 

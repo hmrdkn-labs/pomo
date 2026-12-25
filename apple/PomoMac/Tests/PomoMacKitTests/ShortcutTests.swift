@@ -18,12 +18,18 @@ final class FakeRegistrar: HotKeyRegistering {
     func unregister(_ action: ShortcutAction) { registered[action] = nil }
 }
 
-private func freshDefaults() -> UserDefaults {
-    let name = "pomo-shortcuts-\(UUID().uuidString)"
-    let d = UserDefaults(suiteName: name)!
-    d.removePersistentDomain(forName: name)
-    return d
+/// Keeps what a `ShortcutStore` writes in memory, so a test leaves no preferences file behind.
+final class MemoryDefaults: UserDefaults, @unchecked Sendable {
+    private var values: [String: Any] = [:]
+
+    init() { super.init(suiteName: nil)! }
+
+    override func string(forKey key: String) -> String? { values[key] as? String }
+    override func set(_ value: Any?, forKey key: String) { values[key] = value }
+    override func removeObject(forKey key: String) { values[key] = nil }
 }
+
+private func freshDefaults() -> UserDefaults { MemoryDefaults() }
 
 private func combo(_ key: Int, _ mods: Int = Int(cmdKey | optionKey)) -> KeyCombo {
     KeyCombo(keyCode: UInt32(key), modifiers: UInt32(mods))
@@ -120,7 +126,7 @@ private func combo(_ key: Int, _ mods: Int = Int(cmdKey | optionKey)) -> KeyComb
         let m = ShortcutsModel(store: ShortcutStore(defaults: freshDefaults()), registrar: r)
         let before = r.calls
         m.set(ShortcutAction.toggle.defaultCombo, for: .skip)
-        #expect(m.errors[.skip]?.contains("Start / pause") == true)
+        #expect(m.errors[.skip]?.contains(ShortcutAction.toggle.title) == true)
         #expect(m.combos[.skip] == ShortcutAction.skip.defaultCombo && r.calls == before)
     }
 

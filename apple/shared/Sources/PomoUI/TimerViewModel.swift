@@ -69,6 +69,9 @@ public final class TimerViewModel {
     @ObservationIgnored private var givenLabel = ""
     /// Text typed while idle that no start has used, kept while a block started elsewhere is live.
     @ObservationIgnored private var unusedLabel: String?
+    /// The block whose text just left `labelDraft`, and that text.
+    @ObservationIgnored private var leftDraft: (blockId: String?, text: String)?
+    @ObservationIgnored private var lateLabels: Task<Void, Never>?
     /// The label on its way to the Daemon, so that Return and the loss of focus that follows send it once.
     @ObservationIgnored private var sendingLabel: String?
     @ObservationIgnored private let tzOffsetMin: @Sendable () -> Int
@@ -264,6 +267,8 @@ public final class TimerViewModel {
     }
 
     func apply(_ s: Status, recent: [Block] = []) {
+        // What went wrong with one state says nothing about the next.
+        if s.timer.block?.id != block?.id || s.timer.status != countdown.status { lastError = nil }
         countdown = Countdown(timer: s.timer, nowMs: s.nowMs)
         block = s.timer.block
         let idle = s.timer.status == .idle
@@ -291,11 +296,12 @@ public final class TimerViewModel {
             if let ended = draftBlockId {
                 // Typed during a block that is over: the text is still that block's.
                 let text = labelDraft
-                if sendingLabel != text { Task { await perform(.label(blockId: ended, label: text)) } }
+                if sendingLabel != text { sendLate(text, to: ended) }
             } else {
                 unusedLabel = labelDraft
             }
         }
+        leftDraft = (draftBlockId, labelDraft)
         draftBlockId = block?.id
         if let block {
             givenLabel = block.label ?? ""
@@ -307,6 +313,32 @@ public final class TimerViewModel {
             labelDraft = unused
         } else {
             givenLabel = labelDraft
+        }
+    }
+
+    /// Text from a field that was drawn for `blockId` (nil while idle). A key can still reach that field after another
+    /// block went live and before the field is drawn again: the text then goes where it was meant to go, never to the
+    /// new block.
+    public func type(_ text: String, for blockId: String?) {
+        if blockId == draftBlockId {
+            labelDraft = text
+            return
+        }
+        // A field that is taken away reports its last text once more.
+        if let left = leftDraft, left.blockId == blockId, left.text == text { return }
+        leftDraft = (blockId, text)
+        if let blockId {
+            sendLate(text, to: blockId)
+        } else {
+            unusedLabel = text
+        }
+    }
+
+    /// Labels for a block that is over, one after the other, so that the last one typed is the one that stays.
+    private func sendLate(_ text: String, to blockId: String) {
+        lateLabels = Task { [before = lateLabels] in
+            await before?.value
+            await perform(.label(blockId: blockId, label: text))
         }
     }
 
@@ -360,8 +392,8 @@ public final class TimerViewModel {
             try? await refresh(api)
             return true
         } catch let e as APIError {
-            lastError = e.message
             try? await refresh(api)
+            lastError = e.message
         } catch is CancellationError {
         } catch {
             lastError = error.localizedDescription

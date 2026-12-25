@@ -119,7 +119,22 @@ System grouped form on `ground`, rows on `raised`. The pairing QR is always blac
 
 ### Live Activity and widgets (iPhone)
 
-Lock Screen: the dark `ground` in both appearances, countdown in the bold serif at 56 pt in the dark `ink`, a 3 pt `accent` rule, label in `muted`. Every colour on it is the dark one, whatever the system's appearance. The system draws the running rule (`ProgressView(timerInterval:)`) and gives it rounded ends; the paused rule is square. Dynamic Island compact: glyph and `mm:ss`; expanded: the Lock Screen layout. Home widget: today's focus total in the `figure` size on `ground`, a vermilion dot when a block is running.
+Every colour is the dark one, whatever the system's appearance. Between two updates only the system's timer text and timer bar move, so everything else is worded to stay true: "until 10:25", never "17 minutes left".
+
+**Lock Screen**, on `ground`, padding 14 and 18, never higher than 160:
+1. The countdown at the left, and at the right one round button, 44, `ink` with a `ground` symbol: Pause, or Resume in the same place. On the dimmed Always-On screen it is an outline.
+2. The rule, 4 pt. The system draws the running one and gives it rounded ends; the paused one is square and `muted`.
+3. The label in semibold with the signature under it, and at the right the phase glyph with "Focus until 10:25" or "Paused". Without a label the signature takes its place. When label and phase do not fit side by side, the phase moves beside the signature, then loses its name ("until 10:25"), then everything but its glyph. The digits and the button never give way.
+
+Text there stops growing at xxxLarge, because the system cuts what is below 160 points.
+
+**Over while the app was closed:** "Done", "ended 10:25", an empty rule and no button.
+
+**Dynamic Island.** Compact: glyph, and `mm:ss` in bold, no wider than its digits. Smallest: the time left in small bold digits over a short rule, or over a pause glyph while paused. Expanded: the Lock Screen's content, digits and button beside the camera. Compact and smallest do not follow the text size.
+
+VoiceOver reads the whole as one sentence ("Focus, 17 minutes left, Review the sync tests, started by claude"), then the button.
+
+**Home widget:** today's focus total in the `figure` size on `ground`, a vermilion dot when a block is running.
 
 ## Accessibility
 

@@ -11,6 +11,18 @@ public protocol SyncRunning: Sendable {
     func setLive(_ live: Bool)
 }
 
+extension SyncRunning {
+    /// One round, for whoever has little time: returns when it is done or failed, or after `limit`. The round itself
+    /// cannot be stopped and may go on.
+    public func offer(within limit: Duration) async {
+        let (finished, signal) = AsyncStream<Void>.makeStream()
+        Task { _ = try? await syncNow(); signal.finish() }
+        let timer = Task { try? await Task.sleep(for: limit); signal.finish() }
+        for await _ in finished {}
+        timer.cancel()
+    }
+}
+
 /// Runs Sync when the app opens or returns to the foreground, then every 60 s while it stays there, and
 /// on demand. While foregrounded the node is live, so peers keep sessions open and forward new events.
 /// iOS suspends the app in the background: there the node stops being live and nothing runs.

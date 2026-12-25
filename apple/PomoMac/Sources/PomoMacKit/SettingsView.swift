@@ -66,8 +66,11 @@ struct SettingsNote: View {
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 10)  // Apple's inset of a row, so that it starts under the row's text
+            .padding(.horizontal, Self.inset)
     }
+
+    /// Apple's inset of a row, so that the words start under the row's text. From macOS 26 a footer has it by itself.
+    private static var inset: CGFloat { if #available(macOS 26, *) { 0 } else { 10 } }
 }
 
 /// Gives its one child the height it asks for, but never more than `height`.

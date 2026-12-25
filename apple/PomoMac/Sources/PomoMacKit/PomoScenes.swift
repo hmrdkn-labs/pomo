@@ -15,7 +15,8 @@ public struct PomoScenes: Scene {
             .commands { PomoCommands(app: app) }
 
         Window("Statistics", id: "stats") { StatsView(stats: env.stats, timer: env.timer) }
-            .defaultSize(width: 780, height: 600)
+            // High enough for two lines of label and the agent's name in a block of 25 minutes, in a usual week.
+            .defaultSize(width: 780, height: 640)
             .windowResizability(.contentMinSize)
             // Its own menu item would open it behind the app in front; the one in `PomoCommands` does not.
             .commandsRemoved()

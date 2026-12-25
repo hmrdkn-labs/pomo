@@ -25,7 +25,7 @@ To change one, change `spec/tokens.json`, then run `checks/lib/tokens-write`. It
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
 | `ground` | `#F5F0E6` | `#14110F` | Window and screen background |
-| `raised` | `#FFFDF8` | `#1E1A17` | Popover body, sheets, text fields |
+| `raised` | `#FFFDF8` | `#1E1A17` | Panel body, sheets, text fields |
 | `ink` | `#1B1613` | `#F3EDE2` | Primary text, ink buttons |
 | `muted` | `#6F655B` | `#A39789` | Secondary text, idle rule track |
 | `accent` | `#D63A22` | `#FF6A4D` | Focus phase: rule, glyph, Start button, the running block and the line for now in the week picture |
@@ -45,7 +45,7 @@ Ordinary text is one of Apple's text styles, so it is 13 points on the Mac and 1
 | `heading` | system sans | headline | The phase ("Focus", "Short break", "Paused") and headings; no capitals, no extra tracking |
 | `body` | system sans | body | Labels, buttons |
 | `small` | system sans | subheadline | Captions, footers, sync line |
-| `title` | system sans | title2 | The label of the live block on iPhone |
+| `title` | system sans | title2 | The label of the live block |
 | `display` | system sans | largeTitle | Not used yet |
 | `countdown-popover`, `countdown-phone`, `countdown-activity` | system serif (New York), monospaced digits, medium; bold in the Live Activity | 110, 144, 56 | The countdown: left-aligned; tabular so it never jitters; shrinks to the width it has instead of being cut |
 | `figure` | system serif, medium, monospaced digits | 28 | Totals in Statistics |
@@ -60,8 +60,8 @@ Numbers are always upright. Italic is used for the signature and nothing else, s
 
 ### Shape and spacing
 
-- Spacing steps 4, 8, 12, 16, 24, 40. Screen margins 24 (iPhone), 20 (popover).
-- Corner radius: 10 for controls and fields, 14 for popover and sheets. On iPhone the buttons of the Timer are capsules, as Apple's own are there; on the Mac no pill buttons.
+- Spacing steps 4, 8, 12, 16, 24, 40. Screen margins 24 (iPhone), 16 (Mac panel).
+- Corner radius: 10 for controls and fields, 14 for the panel and sheets. The buttons of the Timer are capsules on both platforms, as Apple's own are.
 - The progress **rule** is 3 pt tall (4 pt on iPhone), square ends, full width. It starts full and shortens from the right as time passes; the idle track is `line`. No ring anywhere.
 
 ### Motion
@@ -70,24 +70,30 @@ Numbers are always upright. Italic is used for the signature and nothing else, s
 
 ### Icons
 
-SF Symbols. Phase glyph: filled circle (focus, `accent` colour), open circle (idle, `ink`), pause bars (paused, `muted`), cup (break, `break`). Menu bar: running and break glyphs are coloured, idle is a template image.
+SF Symbols. Phase glyph: filled circle (focus, `accent` colour), open circle (idle, `ink`), pause bars (paused, `muted`), cup (break, `break`). In the menu bar every glyph is a template image, so the system colours it.
 
 ## Surfaces
 
-### Mac popover (width 300, padding 20)
+### Mac panel (width 300, padding 16)
 
-Top to bottom:
-1. Phase line (`heading`) with the Source tag at the right when an agent started the block (small `muted` text "by claude").
-2. Countdown, 110 pt serif at most, left-aligned, as wide as the popover allows.
-3. The rule, 3 pt, 12 pt below the digits.
-4. Label field: no box, 1 pt `line` underline, placeholder "What are you working on?".
-5. Primary button, full width, 44 pt tall, radius 10: idle shows "Start focus · 25 min" in `accent` fill with `on-accent` text; running shows "Pause" in `ink` fill (paper text); paused shows "Resume" in `ink` fill. The idle kind picker is a text segmented control above it (Focus / Short / Long).
-6. Secondary row: four text-and-symbol buttons, no fills: `+5`, `Skip`, `Reset`, `Stop`, each `ink`; Reset and Stop use `muted`. Stop asks no confirmation.
-7. Footer: a thin line, then "Today" with the total in `numeral` style, and icon buttons for Stats, Settings, Quit at the right.
+It opens under the menu bar item, takes typing at once without bringing Pomo to the front, and closes on Escape, ⌘W, a click elsewhere or a second click on the item. It opens and closes without motion. Everything down to the main button has one height in every state, so the button never moves. Top to bottom:
+
+1. The state: "**Focus** until 10:25", "**Paused**, Focus", "**Ready**".
+2. Countdown, 110 pt serif at most, left-aligned, as wide as the panel allows, and the 3 pt rule under it.
+3. Idle: the field "What are you working on?" with an underline, and the cursor in it. Live: the label in `title`, semibold, with the signature under it. A live label is text until you click it or press ⌘L, so nothing typed can rename a block an agent just started.
+4. Main button, a capsule 32 pt high: "Start focus" in `accent`; "Start short break", "Pause", "Resume" in `ink`. The global shortcut stands at its right. Return presses it; Return held down does nothing more.
+5. Under it: Apple's segmented control for the kind while idle, or +5 min, Skip, Reset, Stop while live. Stop asks no confirmation.
+6. A thin line, "Today" with its total, then Statistics, Settings and Quit in words.
+
+When the timer cannot be reached, the upper part says so in plain words and the main button is "Try again".
+
+**The Pomo window** has the same content under a title bar. It opens at the first launch, with one more line that says where Pomo lives, and whenever Pomo is opened again, because the system may hide the menu bar item.
+
+Every action has a key, the same in the panel, the Timer menu and the tooltips. Settings lists them.
 
 ### Mac menu bar item
 
-Glyph plus `mm:ss` in the menu bar's system font, monospaced digits. Idle: glyph only. Paused: digits dimmed.
+Glyph plus `mm:ss` in the menu bar's system font, monospaced digits. Idle: glyph only. It is one width while running, paused and in a break, so nothing beside it moves.
 
 ### iPhone Timer screen
 
@@ -105,7 +111,7 @@ At accessibility text sizes the phase takes two lines, the label and the signatu
 
 ### Stats
 
-Mac: three figures in a row (Today, Week, Streak) in the `figure` size over `small` captions, no card backgrounds. Bars per day drawn in `ink` (today in `accent`), baseline `line`. Ranked labels as a plain list with the time right-aligned in `numeral`.
+Mac: a window on `ground`, 780 × 640 at first and never smaller than 720 × 440. The week picture, `full`, fills it. A column of 184 pt at the right holds the live block with its time left, the last seven days with blocks and streak, "Who started it" and "What it was"; only the column scrolls. The window reads the blocks again by itself. An empty week is one sentence in the middle.
 
 iPhone, under the large title "Stats":
 
@@ -137,7 +143,7 @@ Two densities. `full`, for a window: day names with totals, and words in the blo
 
 iPhone: a sheet with a Close button, closed by a swipe down too. Apple's form in Apple's colours, nothing painted: durations, a row that pushes Devices, and About. The scanner is pushed inside Devices. `danger` only for revoke and for errors.
 
-Mac: system grouped form on `ground`, rows on `raised`. The pairing QR is always black on white with a 4-module quiet zone, inside a `raised` panel.
+Mac: Apple's own Settings window in Apple's colours, with four pages: Timer, General, Shortcuts, Devices. Each is as high as its rows; only a long list of devices scrolls. The pairing QR is always black on white with a 4-module quiet zone.
 
 ### Live Activity and widgets (iPhone)
 
@@ -168,4 +174,4 @@ VoiceOver reads the whole as one sentence ("Focus, 17 minutes left, Review the s
 
 ## Not in the design
 
-Rings, gradients, shadows beyond the system popover shadow, cards within cards, task lists, account screens, upsell badges, onboarding carousels.
+Rings, gradients, shadows beyond the system's own under the panel, cards within cards, task lists, account screens, upsell badges, onboarding carousels.

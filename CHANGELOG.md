@@ -4,6 +4,21 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Changed
+- New look for the Mac and iPhone apps. Every block says who started it: "started by you" or "started by claude".
+- Statistics shows the last seven days as real time, with your blocks and your agents' blocks drawn differently. On iPhone, tap a day to see its blocks.
+- Mac: Settings is a window with four pages, and every action has a key, listed in Settings > Shortcuts.
+- Mac: Pomo shows a window at its first launch and whenever you open it again, so it can be reached when its menu bar icon is hidden.
+- Mac: the menu bar icon has one colour and keeps its width while time passes.
+- iPhone: two tabs, Timer and Stats. Settings and Devices open from the round button.
+
+### Added
+- iPhone: Pause and Resume on the Lock Screen and in the Dynamic Island.
+
+### Fixed
+- Text you typed is no longer lost when an agent starts a block, and never changes that block's label.
+- iPhone: the Live Activity could freeze the app while it set its colours.
+
 ## [0.1.0] - unreleased
 
 First public snapshot.

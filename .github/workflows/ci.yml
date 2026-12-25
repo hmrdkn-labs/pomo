@@ -44,9 +44,9 @@ jobs:
         timeout-minutes: 3
         working-directory: apple/PomoMac
         run: swift test --filter ShortcutsModelTests
-      - name: Mac app (MenuBarGlyphTests)
+      - name: Mac app (MenuBarItemTests)
         timeout-minutes: 3
         working-directory: apple/PomoMac
-        run: swift test --filter MenuBarGlyphTests
+        run: swift test --filter MenuBarItemTests
       # DaemonLauncherTests pass locally but hang on GitHub-hosted macOS runners (cause not found yet).
       # Run them locally: (cd apple/PomoMac && swift test --filter DaemonLauncherTests)

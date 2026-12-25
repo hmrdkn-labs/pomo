@@ -7,9 +7,9 @@ Mac's `pomod` it shares one Timer and one history.
 | Path | What |
 | --- | --- |
 | `ffi/` | `pomo-ffi` crate: `PomoCore` object, records, `PomoListener` callback |
-| `apple/PomoKit` | Swift package: `PomoKit` (FFI adapter implementing PomoUI's `PomoAPI`/`DevicesAPI`, `SyncCoordinator`), `PomoLive` (pure Swift: notification, Live Activity and widget logic) |
+| `apple/PomoKit` | Swift package: `PomoKit` (FFI adapter implementing PomoUI's `PomoAPI`/`DevicesAPI`, `SyncCoordinator`), `PomoLive` (no Rust: notification, Live Activity with its views, and widget logic) |
 | `apple/shared` | `PomoUI`: design tokens, view-models, countdown logic (shared with the Mac app) |
-| `apple/PomoiOS` | this app: `Sources/App`, `Sources/Widgets`, `Tests`, `project.yml` |
+| `apple/PomoiOS` | this app: `Sources/App`, `Sources/Widgets`, `Sources/Shared` (compiled into both), `Tests`, `project.yml` |
 
 ## Build
 
@@ -109,16 +109,20 @@ through its relays when the addresses change). The ticket works once and expires
 - **Notification**: one local notification at the running block's end time, rescheduled or cancelled on every
   state change (start, pause, resume, extend, skip, stop, reset, an event synced from the Mac, block end). Not
   shown while the app is open (the sound plays).
-- **Live Activity**: started, updated and ended from the same state changes, only while the app is in the
-  foreground (ActivityKit starts activities from the foreground). Lock Screen and Dynamic Island show the 3 pt rule and
-  `Text(timerInterval:)`, drawn by the system, so the countdown ticks without the app. If a block ends while the
-  app is suspended, the activity stays with its finished countdown ("Done") until the app next runs; ending it
-  from the background would need a push (APNs), which is not built.
+- **Live Activity**: started, updated and ended from the same state changes. ActivityKit starts one only while the
+  app is in the foreground. The countdown and the running rule are drawn by the system (`Text(timerInterval:)`,
+  `ProgressView(timerInterval:)`), so they move without the app. If a block ends while the app is suspended, the
+  activity says "Done" until the app next runs.
+- **Pause and Resume** on the Lock Screen and in the expanded island work while the app is closed: the system starts
+  the app in the background for the intent (`Sources/Shared/BlockIntents.swift`), which writes the event, then
+  updates the activity, the notification and the widget. Each button names its block, so an old one changes nothing.
+  Afterwards the app has up to 10 seconds to offer the event to the paired devices; one that is out of reach gets it
+  at the next sync.
 - **Widget** (small): today's focus time as a serif numeral, with a vermilion dot while a block runs, read from the App Group snapshot the app writes after each state change.
 - **Data** lives in `Application Support/Pomo` (`pomo.db`, `meta/key`), excluded from backups so a restored copy
   never impersonates the original device.
 
 ## Not built
 
-App Intents / Shortcuts (I4), the Live Activity pause button (needs an App Intent), medium widget, lock screen
+Shortcuts and Siri (I4), medium widget, lock screen
 widgets, silent-push sync, sound choice. See `.work/reports/ios.md`.

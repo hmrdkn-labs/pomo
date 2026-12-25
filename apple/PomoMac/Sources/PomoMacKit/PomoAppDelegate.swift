@@ -72,7 +72,7 @@ public final class PomoAppDelegate: NSObject, NSApplicationDelegate {
         switch command {
         case .toggle:
             // One press, one command: a second press waits for the answer to the first.
-            guard !toggling, !timer.isFinishedLocally else { return }
+            guard !toggling else { return }
             toggling = true
             Task {
                 await timer.togglePause()

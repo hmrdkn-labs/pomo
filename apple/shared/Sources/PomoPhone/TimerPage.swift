@@ -27,8 +27,8 @@ public struct TimerPage<SettingsButton: View>: View {
         .padding(.horizontal, Tokens.space5)
         .padding(.bottom, Tokens.space5)
         .foregroundStyle(Tokens.ink)
-        .onChange(of: timer.phaseName) { _, name in
-            AccessibilityNotification.Announcement(name == "Completed" ? "Block completed" : name).post()
+        .onChange(of: timer.phaseName) { old, _ in
+            AccessibilityNotification.Announcement(timer.announcement(after: old)).post()
         }
         .onChange(of: focusedField) { left, _ in
             if let left { Task { await timer.commitLabel(of: left.blockId) } }
@@ -37,7 +37,7 @@ public struct TimerPage<SettingsButton: View>: View {
 
     @ViewBuilder private var content: some View {
         top(PhaseLine(
-            glyph: timer.glyph, title: timer.phaseName, detail: phaseDetail, tint: timer.countdown.tint,
+            glyph: timer.glyph, title: timer.phaseName, detail: phaseDetail, tint: timer.glyphTint,
             titleIdentifier: "timer.phase"))
 
         DigitsOverRule(gap: Tokens.space3) {
@@ -227,12 +227,9 @@ public struct TimerPage<SettingsButton: View>: View {
 
     private func offline(_ message: String) -> some View {
         VStack(alignment: .leading, spacing: Tokens.space4) {
-            top(PhaseLine(glyph: .offline, title: "Offline", tint: Tokens.danger))
-            VStack(alignment: .leading, spacing: Tokens.space1) {
-                Text("The timer is not available").font(Tokens.titleFont.weight(.semibold))
-                sentence(message, Tokens.muted)
-            }
-            Button("Retry") { timer.retry() }
+            top(PhaseLine(glyph: .offline, title: "Timer unavailable", tint: Tokens.danger))
+            Text(message).font(Tokens.bodyFont).fixedSize(horizontal: false, vertical: true)
+            Button("Try again") { timer.retry() }
                 .buttonStyle(MainButtonStyle())
         }
     }

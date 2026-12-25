@@ -16,6 +16,11 @@ public extension Countdown {
     }
 }
 
+public extension TimerViewModel {
+    /// The glyph's colour. A block that has reached its end is no longer red or blue, also before the timer closes it.
+    var glyphTint: Color { isFinishedLocally ? Tokens.ink : countdown.tint }
+}
+
 public extension Color {
     /// The colour as it is in one appearance, whatever the appearance around it. Safe on any thread:
     /// `Color.resolve(in:)` waits for the main thread on macOS, and never returns inside a `static let` that the

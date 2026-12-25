@@ -109,7 +109,9 @@ public final class TimerViewModel {
         switch countdown.status {
         case .idle: return .idle
         case .paused: return .paused
-        case .running: return countdown.kind?.isBreak == true ? .breakTime : .focus
+        case .running:
+            if isFinishedLocally { return .idle }
+            return countdown.kind?.isBreak == true ? .breakTime : .focus
         }
     }
 
@@ -152,6 +154,16 @@ public final class TimerViewModel {
         let secs = countdown.remainingMs(at: nowMs) / 1000
         let m = secs / 60, s = secs % 60
         return "\(m) minutes \(s) seconds remaining"
+    }
+
+    /// What VoiceOver says when `phaseName` has changed from `old`. A pause and a resume come with the time left.
+    public func announcement(after old: String) -> String {
+        switch countdown.status {
+        case .paused: "Paused, \(accessibilityTime)"
+        case .running where isFinishedLocally: "Block completed"
+        case .running where old == "Paused": "Resumed, \(accessibilityTime)"
+        case .idle, .running: phaseName
+        }
     }
 
     // MARK: Lifecycle

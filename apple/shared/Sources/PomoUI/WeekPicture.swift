@@ -11,6 +11,10 @@ public struct WeekPicture: View {
         case small
     }
 
+    /// The narrowest `small` that has the hours beside it and still gives each day its 44 points. Below it the days
+    /// take the whole width and one line of words says the hours, so give it at least `7 * 44`.
+    public static let smallWidthWithHours: CGFloat = 7 * 44 + 16
+
     var blocks: [WeekBlock]
     var density: Density
     var selection: Binding<String?>
@@ -64,15 +68,16 @@ private struct WeekCanvas: View {
 
     var body: some View {
         GeometryReader { geo in
-            let gutter = gutter(width: geo.size.width)
+            let gutter = Self.gutter(width: geo.size.width, density: density)
             let column = max(0, (geo.size.width - gutter) / 7)
+            let daysHeight = geo.size.height - (gutter == 0 ? Self.hoursLineHeight : 0)
             let plot = CGRect(
                 x: gutter, y: headerHeight + edge, width: column * 7,
-                height: max(0, geo.size.height - headerHeight - edge * 2))
+                height: max(0, daysHeight - headerHeight - edge * 2))
             ZStack(alignment: .topLeading) {
                 ForEach(Array(layout.days.enumerated()), id: \.element.id) { i, day in
                     dayColumn(i, day)
-                        .frame(width: column, height: geo.size.height, alignment: .topLeading)
+                        .frame(width: column, height: daysHeight, alignment: .topLeading)
                         .offset(x: gutter + column * CGFloat(i))
                 }
                 if !layout.segments.isEmpty { hourLines(plot) }  // above the ground of a selected day
@@ -87,6 +92,9 @@ private struct WeekCanvas: View {
                 } else {
                     ForEach(layout.segments) { segment($0, plot: plot, column: column) }
                     nowLine(plot, column: column)
+                    if gutter == 0 {
+                        hoursLine(plot).frame(width: geo.size.width, height: Self.hoursLineHeight).offset(y: daysHeight)
+                    }
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
@@ -95,29 +103,53 @@ private struct WeekCanvas: View {
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
-    /// Room for the hours. On iPhone the seven days keep 44 points each as long as the width allows it.
-    private func gutter(width: CGFloat) -> CGFloat {
-        density == .full ? 44 : min(20, max(16, width - 7 * 44))
+    /// Room for the hours beside the days; none on an iPhone where a day would become narrower than 44 points.
+    static func gutter(width: CGFloat, density: WeekPicture.Density) -> CGFloat {
+        switch density {
+        case .full: 44
+        case .small: width < WeekPicture.smallWidthWithHours ? 0 : min(20, width - 7 * 44)
+        }
     }
 
     // MARK: Hours
 
-    private func hourLines(_ plot: CGRect) -> some View {
+    private static let hoursLineHeight: CGFloat = 20
+
+    /// Hours from one line to the next.
+    private func hourStep(_ plot: CGRect) -> Int {
         let span = layout.hours.count - 1
-        let step = [1, 2, 3, 4, 6, 12].first { plot.height / CGFloat(span) * CGFloat($0) >= 26 } ?? 24
+        return [1, 2, 3, 4, 6, 12].first { plot.height / CGFloat(span) * CGFloat($0) >= 26 } ?? 24
+    }
+
+    /// The hours in words, where there is no room for them beside the lines.
+    private func hoursLine(_ plot: CGRect) -> some View {
+        let step = hourStep(plot)
+        let from = words.hour(layout.hours.lowerBound, short: false), to = words.hour(layout.hours.upperBound, short: false)
+        return Text("\(from) to \(to), a line every \(step == 1 ? "hour" : "\(step) hours")")
+            .font(.caption2).monospacedDigit()
+            .foregroundStyle(Tokens.muted)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .accessibilityHidden(true)
+    }
+
+    private func hourLines(_ plot: CGRect) -> some View {
+        let step = hourStep(plot)
         let marks = layout.hours.filter { ($0 - layout.hours.lowerBound) % step == 0 }
         return ForEach(marks, id: \.self) { hour in
             let y = plot.minY + plot.height * layout.fraction(Int64(hour) * 3_600_000)
             Rectangle().fill(Tokens.line)
                 .frame(width: plot.width, height: 1)
                 .offset(x: plot.minX, y: y - 0.5)
-            Text(words.hour(hour, short: density == .small))
-                .font(.caption2).monospacedDigit()
-                .foregroundStyle(Tokens.muted)
-                .lineLimit(1)
-                .fixedSize()
-                .frame(width: plot.minX - 6, height: 16, alignment: .trailing)
-                .offset(y: y - 8)
+            if plot.minX > 0 {
+                Text(words.hour(hour, short: density == .small))
+                    .font(.caption2).monospacedDigit()
+                    .foregroundStyle(Tokens.muted)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .frame(width: plot.minX - 6, height: 16, alignment: .trailing)
+                    .offset(y: y - 8)
+            }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)

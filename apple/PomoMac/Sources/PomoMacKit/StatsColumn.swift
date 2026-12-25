@@ -27,7 +27,7 @@ struct StatsColumn: View {
                 if !summary.starters.isEmpty {
                     section("Who started it") { ForEach(summary.starters) { starterRow($0) } }
                 }
-                named("What it was", summary.labels)
+                named("Labels", summary.labels)
                 named("Projects", summary.projects)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -70,7 +70,7 @@ Numbers are always upright. Italic is used for the signature and nothing else, s
 
 ### Icons
 
-SF Symbols. Phase glyph: filled circle (focus, `accent` colour), open circle (idle, `ink`), pause bars (paused, `muted`), cup (break, `break`). In the menu bar every glyph is a template image, so the system colours it.
+SF Symbols. Phase glyph: filled circle (focus, `accent` colour), open circle (idle, and a block that has reached its end, `ink`), pause bars (paused, `muted`), cup (break, `break`). In the menu bar every glyph is a template image, so the system colours it.
 
 ## Surfaces
 
@@ -81,7 +81,7 @@ It opens under the menu bar item, takes typing at once without bringing Pomo to 
 1. The state: "**Focus** until 10:25", "**Paused**, Focus", "**Ready**".
 2. Countdown, 110 pt serif at most, left-aligned, as wide as the panel allows, and the 3 pt rule under it.
 3. Idle: the field "What are you working on?" with an underline, and the cursor in it. Live: the label in `title`, semibold, with the signature under it. A live label is text until you click it or press ⌘L, so nothing typed can rename a block an agent just started.
-4. Main button, a capsule 32 pt high: "Start focus" in `accent`; "Start short break", "Pause", "Resume" in `ink`. The global shortcut stands at its right. Return presses it; Return held down does nothing more.
+4. Main button, a capsule 32 pt high: "Start focus" in `accent`; "Start short break", "Pause", "Resume" in `ink`, and at `00:00` a disabled "Finishing…" until the timer closes the block. The global shortcut stands at its right. Return presses it; Return held down does nothing more.
 5. Under it: Apple's segmented control for the kind while idle, or +5 min, Skip, Reset, Stop while live. Stop asks no confirmation.
 6. A thin line, "Today" with its total, then Statistics, Settings and Quit in words.
 
@@ -102,21 +102,23 @@ Two tabs, Timer and Stats, in Apple's own tab bar with nothing painted behind it
 1. The phase line, 44 pt high: "**Focus** until 10:25", "**Paused** Focus", "**Ready**", "**Completed**".
 2. Countdown, 144 pt serif at most, as wide as the screen allows, and the 4 pt rule 12 pt under the line the digits stand on.
 3. One place with the same height in every state, so the main button never moves. Idle: the field "What are you working on?" with a `muted` underline. Live: the label in `title`, semibold, with the signature under it. The label of a block you started can be edited there ("Add a label" while it has none), and shows its underline only then; an agent's is plain text. A long label shrinks to 0.8 and then ends in "…".
-4. Main button, a capsule 52 pt high: "Start focus" in `accent`; "Start short break", "Pause", "Resume" in `ink`.
+4. Main button, a capsule 52 pt high: "Start focus" in `accent`; "Start short break", "Pause", "Resume" in `ink`, and at `00:00` a disabled "Finishing…".
 5. Under it, 44 pt: the segmented control for the kind while idle, or four grey capsules while live: +5 min, Skip, Reset, Stop. The grey is `line`; with Increase Contrast it is `raised` with an `ink` outline.
 6. "Today" with its total at the right, then the signed blocks of today.
 7. One `muted` sentence, only when the other devices could not be reached. When all is well there is no word about Sync.
+
+When the timer's data cannot be opened, the phase line says "Timer unavailable", with the reason under it and "Try again". "Offline" is only for the network.
 
 At accessibility text sizes the phase takes two lines, the label and the signature wrap, and the four buttons stand two by two or under each other.
 
 ### Stats
 
-Mac: a window on `ground`, 780 × 640 at first and never smaller than 720 × 440. The week picture, `full`, fills it. A column of 184 pt at the right holds the live block with its time left, the last seven days with blocks and streak, "Who started it" and "What it was"; only the column scrolls. The window reads the blocks again by itself. An empty week is one sentence in the middle.
+Mac: a window on `ground`, 780 × 640 at first and never smaller than 720 × 440. The week picture, `full`, fills it. A column of 184 pt at the right holds the live block with its time left, the last seven days with blocks and streak, "Who started it" and "Labels"; only the column scrolls. The window reads the blocks again by itself. An empty week is one sentence in the middle.
 
 iPhone, under the large title "Stats":
 
 1. Three figures over `small` captions: last 7 days and today, each with its number of blocks, and the streak. All three have one size, the largest up to `figure` that fits the width. At accessibility sizes they stand under each other.
-2. The week picture, `small`, 300 pt high. A day is always chosen, today at first.
+2. The week picture, `small`, 300 pt high. A day is always chosen, today at first. On a 320 pt screen it reaches to 4 pt from the edges, so that each day stays 44 pt wide, and the hours stand in one line of words under it.
 3. The chosen day with its total and its signed blocks.
 4. "Who started it": the signature, blocks, time, and a bar 8 pt high, solid for yours and striped for an agent's. Then "Labels", and "Projects" only when a block has one, with bars of 4 pt in `ink`. The longest bar is the full width.
 
@@ -166,7 +168,7 @@ VoiceOver reads the whole as one sentence ("Focus, 17 minutes left, Review the s
 
 ## Accessibility
 
-- All controls labelled for VoiceOver. The countdown is announced on pause, resume and end, not every second.
+- All controls labelled for VoiceOver. A pause and a resume are announced with the time left, and the end as such; never every second.
 - 44 pt minimum touch targets on iPhone.
 - Contrast: `ink` on `ground` and on `raised`, `muted`, `break` and `danger` on both, and `on-accent` on `accent` all at least 4.5:1; `accent` as a shape or line on `ground` and `raised` at least 3:1 (the `contrast` list of `spec/tokens.json`).
 - Dynamic Type on iPhone: text follows the text styles. The countdown already fills the width, so it does not grow; the few words inside the week picture stop at xLarge, and VoiceOver has them in full.

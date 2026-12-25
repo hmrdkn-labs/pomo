@@ -127,7 +127,7 @@ public struct PanelView: View {
         HStack(spacing: Tokens.space2) {
             Image(systemName: model.glyph.symbol)
                 .imageScale(.small)
-                .foregroundStyle(model.countdown.tint)
+                .foregroundStyle(model.glyphTint)
                 .accessibilityHidden(true)
             stateWords.font(Tokens.bodyFont).lineLimit(1)
         }
@@ -206,7 +206,7 @@ public struct PanelView: View {
     private var mainTitle: String {
         switch model.countdown.status {
         case .idle: "Start \(model.effectiveKind.title.lowercased())"
-        case .running: "Pause"
+        case .running: model.isFinishedLocally ? "Finishing…" : "Pause"
         case .paused: "Resume"
         }
     }
@@ -216,7 +216,7 @@ public struct PanelView: View {
             .buttonStyle(MainButtonStyle(startsFocus: !model.isLive && model.effectiveKind == .focus, hint: globalKey))
             // While a field has the cursor, its own Return acts: one press, one command.
             .keyboardShortcut(typing ? nil : .defaultAction)
-            .disabled(!TimerCommand.toggle.isEnabled(model) || model.isFinishedLocally)
+            .disabled(!TimerCommand.toggle.isEnabled(model))
             .help(TimerCommand.toggle.tooltip)
     }
 

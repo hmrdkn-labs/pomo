@@ -51,7 +51,8 @@ public enum TimerCommand: CaseIterable, Sendable {
     @MainActor func isEnabled(_ timer: TimerViewModel) -> Bool {
         guard timer.isOnline else { return false }
         switch self {
-        case .toggle, .editLabel: return true
+        case .toggle: return !timer.isFinishedLocally
+        case .editLabel: return true
         case .extend, .skip, .reset, .stop: return timer.isLive
         case .focus, .shortBreak, .longBreak: return !timer.isLive
         }

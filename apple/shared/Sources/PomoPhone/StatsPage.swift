@@ -27,9 +27,12 @@ public struct StatsPage: View {
             }
             VStack(alignment: .leading, spacing: Tokens.space5) {
                 figures
-                WeekPicture(blocks: stats.weekBlocks, density: .small, selection: Binding(
-                    get: { chosen?.key }, set: { picked = $0 == stats.days.last?.key ? nil : $0 }))
-                    .frame(height: 300)
+                // On the narrowest iPhone the seven days need part of the margins to stay 44 points wide.
+                ViewThatFits(in: .horizontal) {
+                    week.frame(minWidth: WeekPicture.smallWidthWithHours)
+                    week.padding(.horizontal, -(Tokens.space5 - Tokens.space1))
+                }
+                .frame(height: 300)
             }
             // Until the first read there is nothing true to show, but its room is kept.
             .opacity(stats.days.isEmpty ? 0 : 1)
@@ -44,6 +47,11 @@ public struct StatsPage: View {
         .padding(.bottom, Tokens.space5)
         .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(Tokens.ink)
+    }
+
+    private var week: some View {
+        WeekPicture(blocks: stats.weekBlocks, density: .small, selection: Binding(
+            get: { chosen?.key }, set: { picked = $0 == stats.days.last?.key ? nil : $0 }))
     }
 
     // MARK: Figures
@@ -153,7 +161,9 @@ public struct StatsPage: View {
                 row {
                     layout {
                         SignatureLine(starter: total.starter)
+                        // Its own size: with an equal share of the room for both, a short name is cut on some widths.
                         Text(blockCount(total.completedFocus)).font(Tokens.smallFont).foregroundStyle(Tokens.muted)
+                            .fixedSize()
                     }
                 } time: {
                     total.focusMs

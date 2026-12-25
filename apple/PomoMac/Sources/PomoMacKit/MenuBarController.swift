@@ -8,7 +8,7 @@ package final class MenuBarController {
     package let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     package let panel: TimerPanel
     private let timer: TimerViewModel
-    private var lastStatus: TimerStatus = .idle
+    private var lastPhase = ""
 
     init(app: PomoAppDelegate) {
         timer = app.env.timer
@@ -27,17 +27,18 @@ package final class MenuBarController {
     private func update() {
         withObservationTracking {
             if let button = item.button { MenuBarItem.draw(timer, in: button) }
-            announce(timer.countdown.status)
+            announcePause()
         } onChange: { [weak self] in
             Task { @MainActor in self?.update() }
         }
     }
 
-    private func announce(_ status: TimerStatus) {
-        defer { lastStatus = status }
-        guard timer.isOnline, status != lastStatus else { return }
-        if status == .paused { AccessibilityNotification.Announcement("Paused, \(timer.accessibilityTime)").post() }
-        if status == .running, lastStatus == .paused { AccessibilityNotification.Announcement("Resumed").post() }
+    /// Only a pause and a resume: the notification says that a block has ended.
+    private func announcePause() {
+        let old = lastPhase, phase = timer.phaseName
+        lastPhase = phase
+        guard timer.isOnline, phase != old, timer.isLive, [old, phase].contains("Paused") else { return }
+        AccessibilityNotification.Announcement(timer.announcement(after: old)).post()
     }
 }
 

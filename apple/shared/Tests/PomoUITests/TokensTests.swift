@@ -19,6 +19,30 @@ import Testing
         #expect(check.terminationStatus == 0, "\(said)")
     }
 
+    /// The iPhone's launch screen is the empty ground, so nothing flashes before the first screen. An asset cannot
+    /// read a token.
+    @Test func theLaunchScreenIsTheGround() throws {
+        var apple = URL(fileURLWithPath: #filePath)
+        for _ in 0..<4 { apple.deleteLastPathComponent() }  // file, PomoUITests, Tests, shared -> apple
+        func json(_ path: String) throws -> [String: Any] {
+            let data = try Data(contentsOf: apple.appending(path: path))
+            return try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        }
+        let tokens = try #require(json("../spec/tokens.json")["color"] as? [String: [String: String]])
+        let asset = try #require(
+            json("PomoiOS/Sources/App/Assets.xcassets/Ground.colorset/Contents.json")["colors"] as? [[String: Any]])
+        var found: [String: String] = [:]
+        for entry in asset {
+            let color = try #require(entry["color"] as? [String: Any])
+            #expect(color["color-space"] as? String == "srgb")
+            let parts = try #require(color["components"] as? [String: String])
+            found[entry["appearances"] == nil ? "light" : "dark"] = try "#" + ["red", "green", "blue"].map {
+                try #require(parts[$0]).replacingOccurrences(of: "0x", with: "")
+            }.joined()
+        }
+        #expect(found == tokens["ground"])
+    }
+
     /// The Live Activity is dark in both appearances. Its colours are read off the main thread here, because the
     /// system may ask for them there first.
     @Test func activityColoursStayDarkInALightSystem() async {

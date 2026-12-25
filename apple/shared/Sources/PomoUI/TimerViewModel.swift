@@ -69,6 +69,8 @@ public final class TimerViewModel {
     @ObservationIgnored private var givenLabel = ""
     /// Text typed while idle that no start has used, kept while a block started elsewhere is live.
     @ObservationIgnored private var unusedLabel: String?
+    /// What the field showed when `labelDraft` last went over to another block.
+    @ObservationIgnored private var leftLabel = ""
     /// The label on its way to the Daemon, so that Return and the loss of focus that follows send it once.
     @ObservationIgnored private var sendingLabel: String?
     @ObservationIgnored private let tzOffsetMin: @Sendable () -> Int
@@ -297,6 +299,7 @@ public final class TimerViewModel {
             }
         }
         draftBlockId = block?.id
+        leftLabel = labelDraft
         if let block {
             givenLabel = block.label ?? ""
             labelDraft = givenLabel
@@ -307,6 +310,20 @@ public final class TimerViewModel {
             labelDraft = unused
         } else {
             givenLabel = labelDraft
+        }
+    }
+
+    /// Text from a field that was made for `blockId` (nil: for the next block). The view may still show that field
+    /// for a moment after another block began: then the text goes where it was meant to go, never to the new block.
+    public func edit(label: String, of blockId: String?) {
+        if blockId == draftBlockId {
+            labelDraft = label
+        } else if label != leftLabel {  // a field also writes the text it already had when it goes away
+            if let blockId {
+                Task { await perform(.label(blockId: blockId, label: label)) }
+            } else {
+                unusedLabel = label
+            }
         }
     }
 
@@ -336,6 +353,12 @@ public final class TimerViewModel {
         sendingLabel = label
         await perform(.label(blockId: id, label: label))
         if sendingLabel == label { sendingLabel = nil }
+    }
+
+    /// The same from a field that was made for `blockId`. When another block is live, `edit(label:of:)` and the
+    /// change of block have already sent the text.
+    public func commitLabel(of blockId: String?) async {
+        if blockId == draftBlockId { await commitLabel() }
     }
 
     public func togglePause() async {

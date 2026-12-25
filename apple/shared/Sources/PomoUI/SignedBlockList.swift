@@ -3,18 +3,21 @@ import SwiftUI
 /// Finished blocks as a signed page: start time, label, signature, length, with a thin line above each.
 public struct SignedBlockList: View {
     var blocks: [Block]
+    var emptyText: String
     @Environment(\.locale) private var locale
     @Environment(\.timeZone) private var timeZone
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    static let emptyText = "Focus blocks that you or an agent finish today appear here."
-
-    /// `blocks` in the order they are shown, newest first (`TimerViewModel.todayBlocks`).
-    public init(blocks: [Block]) { self.blocks = blocks }
+    /// `blocks` in the order they are shown, newest first (`TimerViewModel.todayBlocks`); `emptyText` when there are none.
+    public init(
+        blocks: [Block], emptyText: String = "Focus blocks that you or an agent finish today appear here."
+    ) {
+        self.blocks = blocks; self.emptyText = emptyText
+    }
 
     public var body: some View {
         if blocks.isEmpty {
-            Text(Self.emptyText)
+            Text(emptyText)
                 .font(Tokens.bodyFont)
                 .foregroundStyle(Tokens.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -93,7 +96,7 @@ private struct Spoken: ViewModifier {
 }
 
 /// The time of day in the reader's own format: "9:30 AM", or "09:30" so that times under each other line up.
-func clockTime(ms: Int64, timeZone: TimeZone, locale: Locale) -> String {
+public func clockTime(ms: Int64, timeZone: TimeZone, locale: Locale) -> String {
     var style = Date.FormatStyle(locale: locale)
         .hour(locale.usesTwelveHours ? .defaultDigits(amPM: .abbreviated) : .twoDigits(amPM: .omitted))
         .minute(.twoDigits)

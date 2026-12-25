@@ -45,7 +45,8 @@ Ordinary text is one of Apple's text styles, so it is 13 points on the Mac and 1
 | `heading` | system sans | headline | The phase ("Focus", "Short break", "Paused") and headings; no capitals, no extra tracking |
 | `body` | system sans | body | Labels, buttons |
 | `small` | system sans | subheadline | Captions, footers, sync line |
-| `display`, `title` | system sans | largeTitle, title2 | Not used yet |
+| `title` | system sans | title2 | The label of the live block on iPhone |
+| `display` | system sans | largeTitle | Not used yet |
 | `countdown-popover`, `countdown-phone`, `countdown-activity` | system serif (New York), monospaced digits, medium; bold in the Live Activity | 110, 144, 56 | The countdown: left-aligned; tabular so it never jitters; shrinks to the width it has instead of being cut |
 | `figure` | system serif, medium, monospaced digits | 28 | Totals in Statistics |
 
@@ -55,12 +56,12 @@ Numbers are always upright. Italic is used for the signature and nothing else, s
 
 ### Signature
 
-"started by ***claude***", "started by ***you***": New York italic in full `ink`, directly under the label, in the same words everywhere. The name is the one in the block's Source. It stays on one line; a name that is too long is cut in its middle, the words before it never. VoiceOver reads it as one phrase. No icon or colour stands for an agent, because either would have to be learned.
+"started by ***claude***", "started by ***you***": New York italic in full `ink`, directly under the label, in the same words everywhere. The name is the one in the block's Source. It stays on one line; a name that is too long is cut in its middle, the words before it never. At accessibility text sizes the line wraps instead. VoiceOver reads it as one phrase. No icon or colour stands for an agent, because either would have to be learned.
 
 ### Shape and spacing
 
 - Spacing steps 4, 8, 12, 16, 24, 40. Screen margins 24 (iPhone), 20 (popover).
-- Corner radius: 10 for controls and fields, 14 for popover and sheets. No pill buttons.
+- Corner radius: 10 for controls and fields, 14 for popover and sheets. On iPhone the buttons of the Timer are capsules, as Apple's own are there; on the Mac no pill buttons.
 - The progress **rule** is 3 pt tall (4 pt on iPhone), square ends, full width. It starts full and shortens from the right as time passes; the idle track is `line`. No ring anywhere.
 
 ### Motion
@@ -90,11 +91,30 @@ Glyph plus `mm:ss` in the menu bar's system font, monospaced digits. Idle: glyph
 
 ### iPhone Timer screen
 
-Large title style top-left "Pomo" is not shown; instead the phase line sits at the top margin. Countdown 144 pt serif at most, left-aligned and as wide as the screen allows, at about one third of the screen height, the 4 pt rule under it, then the label field, then the primary button (52 pt), then the secondary row as four equal text buttons. Footer line with today's total and the sync status in `small`. Standard system tab bar (Timer, Stats, Devices, Settings), tinted `ink`, selected item `accent` only while a focus block runs, otherwise `ink`.
+Two tabs, Timer and Stats, in Apple's own tab bar with nothing painted behind it, tinted `ink`. Settings opens as a sheet from a round gear button at the top right of both. The Timer has no title and no bar: the page scrolls as one, the gear with it. Top to bottom:
 
-### Stats (both platforms)
+1. The phase line, 44 pt high: "**Focus** until 10:25", "**Paused** Focus", "**Ready**", "**Completed**".
+2. Countdown, 144 pt serif at most, as wide as the screen allows, and the 4 pt rule 12 pt under the line the digits stand on.
+3. One place with the same height in every state, so the main button never moves. Idle: the field "What are you working on?" with a `muted` underline. Live: the label in `title`, semibold, with the signature under it. The label of a block you started can be edited there, and shows its underline only then; an agent's is plain text. A long label shrinks to 0.8 and then ends in "…".
+4. Main button, a capsule 52 pt high: "Start focus" in `accent`; "Start short break", "Pause", "Resume" in `ink`.
+5. Under it, 44 pt: the segmented control for the kind while idle, or four grey capsules while live: +5 min, Skip, Reset, Stop. The grey is `line`; with Increase Contrast it is `raised` with an `ink` outline.
+6. "Today" with its total at the right, then the signed blocks of today.
+7. One `muted` sentence, only when the other devices could not be reached. When all is well there is no word about Sync.
 
-Three figures in a row (Today, Week, Streak) in the `figure` size over `small` captions, no card backgrounds. Bars per day drawn in `ink` (today in `accent`), baseline `line`. Ranked labels as a plain list with the time right-aligned in `numeral`.
+At accessibility text sizes the phase takes two lines, the label and the signature wrap, and the four buttons stand two by two or under each other.
+
+### Stats
+
+Mac: three figures in a row (Today, Week, Streak) in the `figure` size over `small` captions, no card backgrounds. Bars per day drawn in `ink` (today in `accent`), baseline `line`. Ranked labels as a plain list with the time right-aligned in `numeral`.
+
+iPhone, under the large title "Stats":
+
+1. Three figures over `small` captions: last 7 days and today, each with its number of blocks, and the streak. All three have one size, the largest up to `figure` that fits the width. At accessibility sizes they stand under each other.
+2. The week picture, `small`, 300 pt high. A day is always chosen, today at first.
+3. The chosen day with its total and its signed blocks.
+4. "Who started it": the signature, blocks, time, and a bar 8 pt high, solid for yours and striped for an agent's. Then "Labels", and "Projects" only when a block has one, with bars of 4 pt in `ink`. The longest bar is the full width.
+
+Before the first read the page is empty, with the room of the figures and the picture kept. After an error it says so in one sentence at the top and keeps the data it had.
 
 ### List of signed blocks (both platforms)
 
@@ -111,11 +131,13 @@ Seven days ending today, side by side, with one hour axis for all of them. The a
 
 Words appear as the height allows: label and name, then the label alone, then none. The tooltip on the Mac and the VoiceOver label always give everything: label, signature, day, start, end, focused time and how it ended. Hour lines are `line`. No vertical lines, no cells, no empty days ahead: it is a record, not a calendar.
 
-Two densities. `full`, for a window: day names with totals, and words in the blocks. `small`, for iPhone at about 345 points: shapes only, and a tap on a day selects it (a target at least 44 wide; the selected day gets a bar under its name and a `raised` ground).
+Two densities. `full`, for a window: day names with totals, and words in the blocks. `small`, for iPhone at about 345 points: shapes only, and a tap on a day selects it, and a tap on the selected day keeps it (a target at least 44 wide; the selected day gets a bar under its name and a `raised` ground).
 
 ### Settings and Devices
 
-System grouped form on `ground`, rows on `raised`. The pairing QR is always black on white with a 4-module quiet zone, inside a `raised` panel.
+iPhone: a sheet with a Close button, closed by a swipe down too. Apple's form in Apple's colours, nothing painted: durations, a row that pushes Devices, and About. The scanner is pushed inside Devices. `danger` only for revoke and for errors.
+
+Mac: system grouped form on `ground`, rows on `raised`. The pairing QR is always black on white with a 4-module quiet zone, inside a `raised` panel.
 
 ### Live Activity and widgets (iPhone)
 

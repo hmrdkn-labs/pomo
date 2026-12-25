@@ -19,6 +19,9 @@ let package = Package(
         ]),
         .executableTarget(name: "PomoMac", dependencies: ["PomoMacKit"],
                           linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"] + look)]),
-        .testTarget(name: "PomoMacKitTests", dependencies: ["PomoMacKit"]),
+        // Runs the real scenes and sends them keys, for the tests only. scripts/bundle.sh leaves it out of the app.
+        .executableTarget(name: "PomoDrive", dependencies: ["PomoMacKit", .product(name: "PomoUI", package: "shared")],
+                          linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path"] + look)]),
+        .testTarget(name: "PomoMacKitTests", dependencies: ["PomoMacKit", "PomoDrive"]),
     ]
 )

@@ -31,7 +31,7 @@ public struct StatsView: View {
         }
         .padding(.leading, Tokens.space1)  // the hours of the picture bring their own margin
         .frame(maxHeight: Self.height)
-        .frame(minWidth: 640, maxWidth: .infinity, minHeight: 440, maxHeight: .infinity)
+        .frame(minWidth: 720, maxWidth: .infinity, minHeight: 440, maxHeight: .infinity)
         .background(Tokens.ground)
         .foregroundStyle(Tokens.ink)
         .toolbarBackground(Tokens.ground, for: .windowToolbar)

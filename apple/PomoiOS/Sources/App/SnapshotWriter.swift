@@ -6,7 +6,7 @@ import WidgetKit
 /// Writes today's focus total and whether a block runs for the home screen widget, and reloads its timelines
 /// when either changed.
 @MainActor
-final class SnapshotWriter {
+final class SnapshotWriter: SnapshotWriting {
     private let store: SnapshotStore
     private let reload: () -> Void
     private let tzOffsetMin: () -> Int

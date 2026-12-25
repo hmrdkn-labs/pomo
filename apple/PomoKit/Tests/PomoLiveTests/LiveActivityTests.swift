@@ -29,7 +29,7 @@ struct LiveActivityTests {
         let c = try #require(LiveActivityPlanner.content(
             timer: timer(.paused, kind: .shortBreak, planned: 5 * min1, remaining: 3 * min1 + 5_000), nowMs: t0))
         #expect(c.paused && c.phaseName == "Paused")
-        #expect(c.frozenDisplay == "03:05")
+        #expect(c.frozenDisplay == "3:05")
         #expect(c.staleDate == nil)
         #expect(abs(c.remainingFraction(at: t0 + 10 * min1) - 185_000.0 / 300_000.0) < 1e-9, "a paused rule ignores the clock")
     }
@@ -67,6 +67,30 @@ struct LiveActivityTests {
         let c = try #require(LiveActivityPlanner.content(timer: timer(.running, label: "x"), nowMs: t0))
         let back = try JSONDecoder().decode(LiveActivityContent.self, from: JSONEncoder().encode(c))
         #expect(back == c)
+    }
+
+    /// An activity started before the update is still on the Lock Screen after it.
+    @Test func contentStoredByTheOldVersionDecodesWithoutASignature() throws {
+        let old = #"{"blockId":"b1","kind":"focus","label":"write","paused":false,"startMs":1000,"endsMs":1501000,"plannedMs":1500000,"remainingMs":1500000}"#
+        let c = try JSONDecoder().decode(LiveActivityContent.self, from: Data(old.utf8))
+        #expect(c.blockId == "b1" && c.label == "write" && c.endsMs == 1_501_000)
+        #expect(c.source == nil)
+        // The next pass adds the signature.
+        let now = timer(.running, label: "write", source: "agent:claude")
+        guard case let .update(signed) = LiveActivityPlanner.plan(timer: now, nowMs: 1000, current: c) else {
+            Issue.record("expected update"); return
+        }
+        #expect(signed.source == "agent:claude")
+    }
+
+    @Test func aBlockIsOverAtItsEndButNeverWhilePaused() throws {
+        let past = PomoUI.nowMs() - 60 * min1
+        let ended = try #require(LiveActivityPlanner.content(timer: timer(.running), nowMs: past))
+        #expect(ended.isOver(isStale: false), "25 minutes from an hour ago: Pause would do nothing")
+        let paused = try #require(LiveActivityPlanner.content(timer: timer(.paused), nowMs: past))
+        #expect(!paused.isOver(isStale: true), "a paused block can always be resumed")
+        let live = try #require(LiveActivityPlanner.content(timer: timer(.running), nowMs: PomoUI.nowMs()))
+        #expect(!live.isOver(isStale: false) && live.isOver(isStale: true))
     }
 }
 

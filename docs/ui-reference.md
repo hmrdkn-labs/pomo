@@ -95,7 +95,7 @@ Two tabs, Timer and Stats, in Apple's own tab bar with nothing painted behind it
 
 1. The phase line, 44 pt high: "**Focus** until 10:25", "**Paused** Focus", "**Ready**", "**Completed**".
 2. Countdown, 144 pt serif at most, as wide as the screen allows, and the 4 pt rule 12 pt under the line the digits stand on.
-3. One place with the same height in every state, so the main button never moves. Idle: the field "What are you working on?" with a `muted` underline. Live: the label in `title`, semibold, with the signature under it. The label of a block you started can be edited there, and shows its underline only then; an agent's is plain text. A long label shrinks to 0.8 and then ends in "…".
+3. One place with the same height in every state, so the main button never moves. Idle: the field "What are you working on?" with a `muted` underline. Live: the label in `title`, semibold, with the signature under it. The label of a block you started can be edited there ("Add a label" while it has none), and shows its underline only then; an agent's is plain text. A long label shrinks to 0.8 and then ends in "…".
 4. Main button, a capsule 52 pt high: "Start focus" in `accent`; "Start short break", "Pause", "Resume" in `ink`.
 5. Under it, 44 pt: the segmented control for the kind while idle, or four grey capsules while live: +5 min, Skip, Reset, Stop. The grey is `line`; with Increase Contrast it is `raised` with an `ink` outline.
 6. "Today" with its total at the right, then the signed blocks of today.
@@ -118,7 +118,7 @@ Before the first read the page is empty, with the room of the figures and the pi
 
 ### List of signed blocks (both platforms)
 
-Finished focus blocks, newest first. Each row has a thin line above it, then the start time in `muted`, the label with the signature under it, and the length in `numeral` at the right. A block without a label says "No label". A block that was skipped or stopped says so in a word after its length. With no blocks, one plain sentence says what will appear. At accessibility text sizes a row becomes a column.
+Finished focus blocks, newest first. Each row has a thin line above it, then the start time in `muted`, the label with the signature under it, and the length in `numeral` at the right. A block without a label says "No label". On iPhone a label takes at most two lines; on the Mac one, and the tooltip has all of it. A block that was skipped or stopped says so in a word after its length. With no blocks, one plain sentence says what will appear. At accessibility text sizes a row becomes a column and nothing is cut.
 
 ### Week picture (both platforms)
 

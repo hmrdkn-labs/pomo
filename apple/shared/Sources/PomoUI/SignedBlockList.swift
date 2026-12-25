@@ -28,9 +28,12 @@ public struct SignedBlockList: View {
                     Hairline()
                     VStack(alignment: .leading, spacing: Tokens.space1) {
                         time(block)
-                        label(block).lineLimit(3)
+                        label(block)
                         SignatureLine(source: block.source)
-                        HStack(alignment: .firstTextBaseline, spacing: Tokens.space2) { length(block) }
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .firstTextBaseline, spacing: Tokens.space2) { length(block) }
+                            VStack(alignment: .leading, spacing: 0) { length(block) }
+                        }
                     }
                     .modifier(Spoken(text: spoken(block)))
                 }
@@ -43,7 +46,7 @@ public struct SignedBlockList: View {
                     GridRow(alignment: .firstTextBaseline) {
                         time(block).fixedSize()
                         VStack(alignment: .leading, spacing: 0) {
-                            label(block).lineLimit(1).help(block.displayLabel)
+                            label(block).lineLimit(Self.labelLines).help(block.displayLabel)
                             SignatureLine(source: block.source)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -59,8 +62,10 @@ public struct SignedBlockList: View {
 
     #if os(macOS)
     private static let rowPadding = Tokens.space2
+    private static let labelLines = 1  // the tooltip has the rest
     #else
     private static let rowPadding: CGFloat = 10
+    private static let labelLines = 2
     #endif
 
     private func time(_ block: Block) -> some View {

@@ -153,9 +153,11 @@ public struct TimerPage<SettingsButton: View>: View {
     /// The identity is the block's: a block that starts elsewhere brings a new field, and the keyboard goes.
     private func labelField(_ owner: LabelOwner, font: Font) -> some View {
         let isFocused = focusedField == owner
+        // A live block already has its kind: a break is not something you are working on.
+        let placeholder = owner.blockId == nil ? "What are you working on?" : "Add a label"
         return ZStack(alignment: .leading) {
             // A field cannot shrink, wrap or end in "…" as the label does, so outside editing the words are a text.
-            Text(verbatim: timer.labelDraft.isEmpty ? Self.placeholder : timer.labelDraft)
+            Text(verbatim: timer.labelDraft.isEmpty ? placeholder : timer.labelDraft)
                 .font(font)
                 .foregroundStyle(timer.labelDraft.isEmpty ? Tokens.muted : Tokens.ink)
                 .modifier(LabelLines())
@@ -171,12 +173,10 @@ public struct TimerPage<SettingsButton: View>: View {
                 .submitLabel(.done)
                 .onSubmit { Task { await timer.commitLabel(of: owner.blockId) } }
                 .accessibilityLabel("Label")
-                .accessibilityHint(Self.placeholder)
+                .accessibilityHint(placeholder)
         }
         .id(owner)
     }
-
-    private static var placeholder: String { "What are you working on?" }
 
     // MARK: Buttons
 

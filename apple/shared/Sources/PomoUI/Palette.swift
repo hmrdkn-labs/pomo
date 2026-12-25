@@ -17,11 +17,20 @@ public extension Countdown {
 }
 
 public extension Color {
-    /// The colour as it is in one appearance, whatever the appearance around it.
+    /// The colour as it is in one appearance, whatever the appearance around it. Safe on any thread:
+    /// `Color.resolve(in:)` waits for the main thread on macOS, and never returns inside a `static let` that the
+    /// main thread waits for.
     func fixed(_ scheme: ColorScheme) -> Color {
-        var environment = EnvironmentValues()
-        environment.colorScheme = scheme
-        return Color(resolve(in: environment))
+        #if os(macOS)
+        var fixed = NSColor(self).cgColor
+        NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)?.performAsCurrentDrawingAppearance {
+            fixed = NSColor(self).cgColor
+        }
+        return Color(cgColor: fixed)
+        #else
+        return Color(uiColor: UIColor(self).resolvedColor(
+            with: UITraitCollection(userInterfaceStyle: scheme == .dark ? .dark : .light)))
+        #endif
     }
 }
 

@@ -93,7 +93,7 @@ private struct Spoken: ViewModifier {
 }
 
 /// The time of day in the reader's own format: "9:30 AM", or "09:30" so that times under each other line up.
-func clockTime(ms: Int64, timeZone: TimeZone, locale: Locale) -> String {
+public func clockTime(ms: Int64, timeZone: TimeZone, locale: Locale) -> String {
     var style = Date.FormatStyle(locale: locale)
         .hour(locale.usesTwelveHours ? .defaultDigits(amPM: .abbreviated) : .twoDigits(amPM: .omitted))
         .minute(.twoDigits)

@@ -258,7 +258,7 @@ private struct BlockDrawing: View {
             ZStack(alignment: .top) {
                 Tokens.raised
                 Group {
-                    if isAgent { Hatch(line: line).fill(Tokens.accent) } else { Rectangle().fill(Tokens.accent) }
+                    if isAgent { AgentStripes(color: Tokens.accent) } else { Rectangle().fill(Tokens.accent) }
                 }
                 .frame(height: height * elapsed)
                 .clipped()
@@ -271,11 +271,11 @@ private struct BlockDrawing: View {
                 .clipShape(shape)
         } else if height < 7 {
             // Too low for an outline with something inside it: stripes alone, still not solid.
-            Hatch(line: line).fill(Tokens.ink).clipShape(shape)
+            AgentStripes().clipShape(shape)
         } else {
             ZStack(alignment: .topLeading) {
                 Tokens.raised
-                Hatch(line: line).fill(Tokens.ink).frame(width: Self.band).clipped()
+                AgentStripes().frame(width: Self.band).clipped()
                 text(Tokens.ink).padding(.leading, Self.band + 4).padding(.trailing, 3)
             }
             .clipShape(shape)
@@ -337,6 +337,17 @@ private struct StarterName: View {
             .lineLimit(1)
             .truncationMode(.middle)
     }
+}
+
+/// The stripes that mean "an agent started it", in the week picture and in the bars beside it. Fills the size it is
+/// given; clip it to the shape it stands in.
+public struct AgentStripes: View {
+    var color: Color
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    public init(color: Color = Tokens.ink) { self.color = color }
+
+    public var body: some View { Hatch(line: contrast == .increased ? 2 : 1.5).fill(color) }
 }
 
 /// Diagonal stripes.

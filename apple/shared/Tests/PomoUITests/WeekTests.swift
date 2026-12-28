@@ -221,8 +221,10 @@ private final class WeekAPI: PomoAPI, @unchecked Sendable {
         let british = WeekWords(layout: l, locale: Locale(identifier: "en_GB"))
         #expect([british.time(Self.now - hour), british.hour(9, short: false), british.hour(9, short: true)] == ["09:07", "09:00", "09"])
         let american = WeekWords(layout: l, locale: Locale(identifier: "en_US"))
-        let words = [american.time(Self.now - hour), american.hour(9, short: false), american.hour(9, short: true)]
-        #expect(words.map { $0.replacingOccurrences(of: "\u{202F}", with: " ") } == ["9:07 AM", "9 AM", "9"])
+        let words = [american.time(Self.now - hour), american.hour(9, short: false)]
+        #expect(words.map { $0.replacingOccurrences(of: "\u{202F}", with: " ") } == ["9:07 AM", "9 AM"])
+        // Without AM the system writes "9" or, before macOS 27, "09".
+        #expect(["9", "09"].contains(american.hour(9, short: true)))
     }
 
     @Test func liveBlocksReachTheirEndOrNow() {

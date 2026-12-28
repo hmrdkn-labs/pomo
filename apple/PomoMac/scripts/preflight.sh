@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 A=".build/bundle/Pomo.app"
 fail() { echo "PREFLIGHT FAIL: $1" >&2; exit 1; }
 
-swift test >/dev/null 2>&1 || fail "unit tests"
+swift test -j 5 >/dev/null 2>&1 || fail "unit tests"
 plutil -lint "$A/Contents/Info.plist" >/dev/null || fail "plist lint"
 codesign --verify --deep --strict "$A" 2>/dev/null || fail "codesign verify"
 for B in "$A/Contents/MacOS/PomoMac" "$A/Contents/Helpers/pomod" "$A/Contents/Helpers/pomo"; do

@@ -62,6 +62,8 @@ The simulator shares the host's loopback and `/tmp`, so the test reads the daemo
 Start from a clean install (`xcrun simctl uninstall <id> dev.hamardikan.pomo.ios`); the widget test adds one widget
 to the Home Screen per run. Run only one `xcodebuild` at a time.
 
+CI runs all of this on every pull request (job "iPhone app"); the screenshots and result bundles are its artifact `iphone-e2e`.
+
 - Camera states: the scanner test accepts "No camera is available" (default) or "Camera access is off"; get the
   latter with `xcrun simctl privacy <id> revoke camera dev.hamardikan.pomo.ios` and
   `-only-testing:PomoUITests/PomoE2ETests/test02a_scanner`.

@@ -84,7 +84,7 @@ final class PomoDesignTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Devices"].waitForExistence(timeout: 5))
         sleep(1)
         shot("devices", suffix)
-        app.navigationBars.buttons["Settings"].tap()
+        app.navigationBars["Devices"].buttons["Settings"].tap()
         app.navigationBars["Settings"].buttons["Close"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
 

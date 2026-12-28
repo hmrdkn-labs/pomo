@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
 
+# A newer push to a pull request stops the run of the older one.
+concurrency:
+  group: ci-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
 env:
   CARGO_TERM_COLOR: always
 
@@ -50,3 +55,65 @@ jobs:
         run: swift test --filter MenuBarItemTests
       # DaemonLauncherTests pass locally but hang on GitHub-hosted macOS runners (cause not found yet).
       # Run them locally: (cd apple/PomoMac && swift test --filter DaemonLauncherTests)
+
+  iphone:
+    name: iPhone app
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      OUT: ${{ github.workspace }}/e2e
+      # Signed ad hoc, so that the app and its widget share their App Group.
+      XCODE_ARGS: >-
+        -project Pomo.xcodeproj -scheme Pomo -derivedDataPath .build/dd ARCHS=arm64
+        CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=YES
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim,aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-directories: ~/.cache/pomo-target
+      - name: Daemon and Rust framework
+        run: |
+          cargo build -p pomod
+          apple/PomoKit/scripts/build-xcframework.sh --debug
+      - name: Build
+        working-directory: apple/PomoiOS
+        run: |
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate
+          xcodebuild build-for-testing -quiet -destination 'generic/platform=iOS Simulator' $XCODE_ARGS
+      - name: Start the simulator and the daemon
+        run: |
+          mkdir -p "$OUT/shots" "$RUNNER_TEMP/pomo"
+          id=$(xcrun simctl create pomo-e2e 'iPhone 18 Pro' "$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.isAvailable and (.identifier | test("iOS-27-2$")))][0].identifier')")
+          echo "SIMULATOR=$id" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$id" -b
+          nohup target/debug/pomod --home "$RUNNER_TEMP/pomo" --port 0 --sync n0 --name e2e-mac > "$OUT/pomod.log" 2>&1 &
+      - name: Test
+        working-directory: apple/PomoiOS
+        env:
+          TEST_RUNNER_POMO_E2E_HOME: ${{ runner.temp }}/pomo
+          TEST_RUNNER_POMO_E2E_SHOTS: ${{ github.workspace }}/e2e/shots
+          TEST_RUNNER_POMO_DESIGN_SHOTS: ${{ github.workspace }}/e2e/shots
+          TEST_RUNNER_POMO_E2E_SIGNED: "1"
+        run: |
+          xcodebuild test-without-building -parallel-testing-enabled NO -destination "id=$SIMULATOR" \
+            -resultBundlePath "$OUT/light.xcresult" $XCODE_ARGS
+      - name: Every screen in dark
+        if: success() || failure()
+        working-directory: apple/PomoiOS
+        env:
+          TEST_RUNNER_POMO_DESIGN_SHOTS: ${{ github.workspace }}/e2e/shots
+          TEST_RUNNER_POMO_DESIGN_APPEARANCE: dark
+        run: |
+          xcodebuild test-without-building -parallel-testing-enabled NO -destination "id=$SIMULATOR" \
+            -only-testing:PomoUITests/PomoDesignTests -resultBundlePath "$OUT/dark.xcresult" $XCODE_ARGS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-e2e
+          path: e2e
+          retention-days: 14

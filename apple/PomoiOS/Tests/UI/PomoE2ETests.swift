@@ -126,7 +126,7 @@ final class PomoE2ETests: XCTestCase {
         if cameraAlert.waitForExistence(timeout: 3) {
             shot("scanner-camera-permission")
             for name in ["Allow", "OK", "Don’t Allow", "Don't Allow"] where cameraAlert.buttons[name].exists {
-                cameraAlert.buttons[name].tap()
+                cameraAlert.buttons[name].firstMatch.tap()
                 break
             }
         }
@@ -232,7 +232,9 @@ final class PomoE2ETests: XCTestCase {
 
         // The sheet opens from this tab too, and closes by its button and by a swipe down.
         openSettings()
-        app.navigationBars["Settings"].swipeDown(velocity: .fast)
+        // From the bar to the bottom of the screen: a swipe on the bar alone is only as long as the bar is high.
+        app.navigationBars["Settings"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
         XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5), "swiped away")
         openSettings()
         XCTAssertTrue(element("value == '25 min' OR label CONTAINS '25 min'").exists, "the focus length is read out")
@@ -320,6 +322,54 @@ final class PomoE2ETests: XCTestCase {
         XCTAssertTrue(seen, "the Live Activity appears on the Lock Screen")
     }
 
+    /// The button works while the app is closed: the system starts it in the background. Twice fast is still one state.
+    func test06b_lockScreenButtonsWithTheAppClosed() throws {
+        try ensureIdle()
+        selectFocusKind()
+        let label = app.textFields["Label"]
+        label.tap()
+        label.typeText("closed app\n")
+        app.buttons["Start focus"].tap()
+        allowNotificationsIfAsked()
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 10))
+        sleep(2)
+        app.terminate()
+        lock()
+        let pause = springboard.buttons["Pause"].firstMatch
+        XCTAssertTrue(pause.waitForExistence(timeout: 10), "Pause is on the Lock Screen")
+        shot("lock-closed-running")
+        pause.tap()
+        let resume = springboard.buttons["Resume"].firstMatch
+        XCTAssertTrue(resume.waitForExistence(timeout: 10), "Pause works with the app closed")
+        shot("lock-closed-paused")
+        resume.tap()
+        XCTAssertTrue(pause.waitForExistence(timeout: 10), "Resume works with the app closed")
+
+        // Twice at the same place: the second tap lands on whatever button is there by then.
+        pause.doubleTap()
+        sleep(4)
+        let pausedOnLockScreen = resume.exists
+        shot("lock-closed-after-two-taps")
+        app.launch()
+        let button = app.buttons[pausedOnLockScreen ? "Resume" : "Pause"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "the app and the Lock Screen agree")
+        try ensureIdle()
+    }
+
+    func test06c_blockRunsOutOnTheLockScreen() throws {
+        try ensurePaired()
+        app.tabBars.buttons["Timer"].tap()
+        try daemon.start(minutes: 0.4, label: "runs out")
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 15), "the block reached the phone")
+        sleep(1)
+        app.terminate()
+        lock()
+        let done = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'done, ended'")).firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 60), "the Lock Screen says that the block is done")
+        shot("lock-closed-done")
+        XCTAssertFalse(springboard.buttons["Pause"].exists, "nothing is left to pause")
+    }
+
     // MARK: 7 Home Screen widget
 
     /// Adds the small "Today's focus" widget through the real widget gallery, then reads it on the Home Screen.
@@ -360,6 +410,17 @@ final class PomoE2ETests: XCTestCase {
 
     // MARK: Helpers
 
+    /// There is no public lock API; the lock button selector works on current simulators.
+    func lock() {
+        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+        sleep(2)
+        for name in ["Allow", "Always Allow"] where springboard.buttons[name].exists {
+            springboard.buttons[name].firstMatch.tap()
+            sleep(2)
+            break
+        }
+    }
+
     func phase() -> XCUIElement { app.staticTexts["timer.phase"] }
     func source() -> XCUIElement { app.descendants(matching: .any)["timer.source"].firstMatch }
 
@@ -383,7 +444,7 @@ final class PomoE2ETests: XCTestCase {
 
     /// Closes the sheet, from Devices too.
     func closeSettings() {
-        if app.navigationBars["Devices"].exists { app.navigationBars.buttons["Settings"].tap() }
+        if app.navigationBars["Devices"].exists { app.navigationBars["Devices"].buttons["Settings"].tap() }
         app.navigationBars["Settings"].buttons["Close"].tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
     }

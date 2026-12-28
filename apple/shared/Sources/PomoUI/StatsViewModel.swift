@@ -43,6 +43,12 @@ public final class StatsViewModel {
     public private(set) var streakDays = 0
     public private(set) var labels: [StatGroup] = []
     public private(set) var projects: [StatGroup] = []
+    public private(set) var weekCompletedFocus = 0
+    /// The focus blocks that started in the last seven days, oldest first, the live one included.
+    public private(set) var weekBlocks: [WeekBlock] = []
+    /// Focus time and completed blocks of the week by who started them, the largest first. They add up to
+    /// `weekFocusMs` and `weekCompletedFocus`.
+    public private(set) var weekStarters: [StarterTotal] = []
     public private(set) var error: String?
     public private(set) var isLoading = false
 
@@ -66,15 +72,39 @@ public final class StatsViewModel {
             let now = clock()
             let tz = tzOffsetMin()
             let (from, to) = StatsRange.lastDays(7, nowMs: now, tzOffsetMin: tz)
-            async let byDay = api.stats(fromMs: from, toMs: to, tzOffsetMin: tz, groupBy: .day)
-            async let byLabel = api.stats(fromMs: from, toMs: to, tzOffsetMin: tz, groupBy: .label)
-            async let byProject = api.stats(fromMs: from, toMs: to, tzOffsetMin: tz, groupBy: .project)
-            let (d, l, p) = try await (byDay, byLabel, byProject)
-            apply(day: d, label: l, project: p, from: from, tz: tz)
+            // The totals and the blocks are separate reads; a block that starts, pauses or ends between them makes
+            // them disagree, so they are read once more.
+            for attempt in 0..<2 {
+                async let byDay = api.stats(fromMs: from, toMs: to, tzOffsetMin: tz, groupBy: .day)
+                async let byLabel = api.stats(fromMs: from, toMs: to, tzOffsetMin: tz, groupBy: .label)
+                async let byProject = api.stats(fromMs: from, toMs: to, tzOffsetMin: tz, groupBy: .project)
+                async let inRange = Self.allBlocks(api, from: from, to: to)
+                let (d, l, p, blocks) = try await (byDay, byLabel, byProject, inRange)
+                let week = WeekBlock.counted(blocks, totalMs: d.focusMs, readAtMs: clock())
+                guard week.consistent || attempt == 1 else { continue }
+                apply(day: d, label: l, project: p, from: from, tz: tz)
+                weekBlocks = week.blocks
+                weekStarters = WeekBlock.totals(week.blocks)
+                break
+            }
             error = nil
         } catch is CancellationError {
         } catch {
             self.error = error.localizedDescription
+        }
+    }
+
+    /// The API gives at most `page` blocks at a time, newest first.
+    static func allBlocks(_ api: any PomoAPI, from: Int64, to: Int64, page: Int = 1000) async throws -> [Block] {
+        var all: [Block] = []
+        var seen: Set<String> = []
+        var end = to
+        while true {
+            let next = try await api.blocks(fromMs: from, toMs: end, limit: page)
+            let new = next.filter { seen.insert($0.id).inserted }
+            all += new
+            guard next.count >= page, !new.isEmpty, let oldest = next.last else { return all }
+            end = oldest.startedMs + 1  // blocks of the same millisecond may lie on both sides of the cut
         }
     }
 
@@ -86,6 +116,7 @@ public final class StatsViewModel {
             return DayBar(key: key, date: Date(timeIntervalSince1970: Double(start) / 1000), focusMs: byKey[key] ?? 0)
         }
         weekFocusMs = day.focusMs
+        weekCompletedFocus = day.completedFocus
         todayFocusMs = days.last?.focusMs ?? 0
         streakDays = day.streakDays
         labels = label.groups.filter { $0.focusMs > 0 }.sorted { $0.focusMs > $1.focusMs }

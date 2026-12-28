@@ -43,8 +43,8 @@ for b in pomod pomo; do
   [[ -x "$CARGO_TARGET_DIR/release/$b" ]] || { echo "missing $CARGO_TARGET_DIR/release/$b" >&2; exit 1; }
 done
 
-(cd "$PKG" && swift build -c release)
-BINDIR="$(cd "$PKG" && swift build -c release --show-bin-path)"
+(cd "$PKG" && swift build -j 5 -c release)
+BINDIR="$(cd "$PKG" && swift build -j 5 -c release --show-bin-path)"
 BIN="$BINDIR/PomoMac"
 
 APP="$OUT/Pomo.app"

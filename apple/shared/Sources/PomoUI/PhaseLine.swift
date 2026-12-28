@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Phase glyph and name in small caps, with an optional trailing byline ("by claude"). Phase is never colour
-/// alone: the glyph and the name both show.
+/// Phase glyph and name, with an optional trailing byline ("by claude"). Phase is never colour
+/// alone: the glyph and the name both show. The detail goes under the name when one line is too short for both.
 public struct PhaseLine: View {
     public var glyph: Glyph
     public var title: String
@@ -12,7 +12,6 @@ public struct PhaseLine: View {
     public var bylineIdentifier: String?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.pomoTheme) private var theme
 
     public init(
         glyph: Glyph, title: String, detail: String? = nil, byline: String? = nil, tint: Color,
@@ -23,28 +22,46 @@ public struct PhaseLine: View {
     }
 
     public var body: some View {
-        HStack(spacing: Tokens.Spacing.s) {
+        ViewThatFits(in: .horizontal) {
+            line(withDetail: true)
+            VStack(alignment: .leading, spacing: 0) {
+                line(withDetail: false)
+                detailText
+            }
+            .minimumScaleFactor(0.5)
+        }
+        .lineLimit(1)
+        // 200 ms cross-fade of glyph and colour on a phase change; an instant swap with Reduce Motion.
+        .animation(reduceMotion ? nil : Tokens.enter, value: glyph)
+        .animation(reduceMotion ? nil : Tokens.enter, value: title)
+    }
+
+    private func line(withDetail: Bool) -> some View {
+        HStack(spacing: Tokens.space2) {
             Image(systemName: glyph.symbol)
+                .font(Tokens.bodyFont)
                 .imageScale(.small)
                 .foregroundStyle(tint)
                 .accessibilityHidden(true)
-            Text(title)
-                .pomoFont(.phase)
-                .foregroundStyle(theme.ink)
-                .accessibilityIdentifier(titleIdentifier ?? "")
-            if let detail {
-                Text(detail).pomoFont(.phase, weight: .regular).foregroundStyle(theme.inkMuted)
+            // One space apart, as words of one sentence.
+            HStack(alignment: .firstTextBaseline, spacing: Tokens.space1) {
+                Text(title)
+                    .font(Tokens.headingFont)
+                    .foregroundStyle(Tokens.ink)
+                    .accessibilityIdentifier(titleIdentifier ?? "")
+                if withDetail { detailText }
             }
-            Spacer(minLength: Tokens.Spacing.s)
+            Spacer(minLength: Tokens.space2)
             if let byline {
                 Text(byline)
-                    .pomoFont(.secondary)
-                    .foregroundStyle(theme.inkMuted)
+                    .font(Tokens.smallFont)
+                    .foregroundStyle(Tokens.muted)
                     .accessibilityIdentifier(bylineIdentifier ?? "")
             }
         }
-        // 200 ms cross-fade of glyph and colour on a phase change; an instant swap with Reduce Motion.
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: glyph)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: title)
+    }
+
+    @ViewBuilder private var detailText: some View {
+        if let detail { Text(detail).font(Tokens.bodyFont).foregroundStyle(Tokens.ink) }
     }
 }

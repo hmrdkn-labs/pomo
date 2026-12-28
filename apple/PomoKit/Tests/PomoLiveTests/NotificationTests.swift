@@ -36,6 +36,19 @@ struct NotificationPlannerTests {
         #expect(NotificationPlanner.plan(timer: timer(.idle), nowMs: t0, scheduled: pending) == .cancel)
     }
 
+    /// The app may be awake when the block ends: what it does then must not take the notification away.
+    @Test func theEndOfTheBlockKeepsItsNotificationUntilTheAppLooksAgain() {
+        let end = t0 + min1
+        let pending = BlockEndNotification(blockId: "b1", kind: .focus, fireAtMs: end, title: "t", body: "b")
+        for now in [end - 500, end, end + 3000] {
+            #expect(NotificationPlanner.plan(timer: timer(.idle), nowMs: now, scheduled: pending) == .keep)
+        }
+        #expect(NotificationPlanner.plan(timer: timer(.running, remaining: 0), nowMs: end, scheduled: pending) == .keep)
+        #expect(NotificationPlanner.plan(timer: timer(.idle), nowMs: end - 5000, scheduled: pending) == .cancel)
+        #expect(NotificationPlanner.plan(timer: timer(.idle), nowMs: end + min1, scheduled: pending) == .cancel)
+        #expect(NotificationPlanner.plan(timer: timer(.paused, remaining: 400), nowMs: end - 400, scheduled: pending) == .cancel)
+    }
+
     @Test func aRunningBlockWithNothingLeftIsNotScheduled() {
         // It ended while nobody looked; the Timer will read idle on the next status.
         #expect(NotificationPlanner.plan(timer: timer(.running, remaining: 0), nowMs: t0, scheduled: nil) == .cancel)

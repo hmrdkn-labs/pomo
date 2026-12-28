@@ -8,7 +8,7 @@ let package = Package(
     products: [
         // The Core and Sync node in-process, as PomoUI's API protocols. App only.
         .library(name: "PomoKit", targets: ["PomoKit"]),
-        // Pure Swift (no Rust): alert, Live Activity and widget logic. Shared by the app and the widget extension.
+        // No Rust: alert, Live Activity (its views too) and widget logic. Shared by the app and the widget extension.
         .library(name: "PomoLive", targets: ["PomoLive"]),
     ],
     dependencies: [
@@ -46,7 +46,7 @@ let package = Package(
         ),
         .testTarget(
             name: "PomoKitTests",
-            dependencies: ["PomoKit", "PomoCoreFFI", .product(name: "PomoUI", package: "shared")]
+            dependencies: ["PomoKit", "PomoCoreFFI", "PomoLive", .product(name: "PomoUI", package: "shared")]
         ),
     ],
     swiftLanguageModes: [.v6]

@@ -131,6 +131,16 @@ public final class ShortcutsModel {
         }
     }
 
+    /// Gives the keys back to the system's other users while a new one is recorded: a hot key never reaches the recorder.
+    func pause() { ShortcutAction.allCases.forEach(registrar.unregister) }
+
+    /// Takes the keys that worked before `pause` again.
+    func resume() {
+        for (action, combo) in combos where errors[action] == nil {
+            do { try registrar.register(action, combo: combo) } catch { errors[action] = error.localizedDescription }
+        }
+    }
+
     public func reset(_ action: ShortcutAction) {
         store.reset(action)
         set(action.defaultCombo, for: action)

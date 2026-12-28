@@ -4,14 +4,13 @@ import PomoLive
 import PomoUI
 
 /// Starts, updates and ends the block's Live Activity from Timer state (`LiveActivityPlanner` decides what to
-/// do; this only talks to ActivityKit). An activity can only be started while the app is in the foreground,
-/// which is where every state change reaches this code. After a block ends in the background the activity stays
-/// on screen with a finished countdown until the app next runs.
+/// do; this only talks to ActivityKit). An activity can only be started while the app is in the foreground; one that
+/// exists can also be updated from the background, which the Lock Screen button does. After a block ends in the
+/// background the activity stays on screen as "Done" until the app next runs.
 @MainActor
-final class LiveActivityController {
+final class LiveActivityController: LiveActivityShowing {
     private var activity: Activity<PomoActivityAttributes>?
     private var current: LiveActivityContent?
-    private var adopted = false
 
     func update(timer: TimerState, nowMs: Int64) async {
         adoptExisting()
@@ -39,9 +38,9 @@ final class LiveActivityController {
 
     /// An activity from an earlier launch keeps running: take it over, and end any extras.
     private func adoptExisting() {
-        guard !adopted else { return }
-        adopted = true
+        guard activity == nil else { return }
         let existing = Activity<PomoActivityAttributes>.activities
+            .filter { $0.activityState == .active || $0.activityState == .stale }
         guard let first = existing.first else { return }
         activity = first
         current = first.content.state

@@ -7,9 +7,9 @@ Mac's `pomod` it shares one Timer and one history.
 | Path | What |
 | --- | --- |
 | `ffi/` | `pomo-ffi` crate: `PomoCore` object, records, `PomoListener` callback |
-| `apple/PomoKit` | Swift package: `PomoKit` (FFI adapter implementing PomoUI's `PomoAPI`/`DevicesAPI`, `SyncCoordinator`), `PomoLive` (pure Swift: notification, Live Activity and widget logic) |
-| `apple/shared` | `PomoUI`: design tokens, view-models, countdown logic (shared with the Mac app) |
-| `apple/PomoiOS` | this app: `Sources/App`, `Sources/Widgets`, `Tests`, `project.yml` |
+| `apple/PomoKit` | Swift package: `PomoKit` (FFI adapter implementing PomoUI's `PomoAPI`/`DevicesAPI`, `SyncCoordinator`), `PomoLive` (no Rust: notification, Live Activity with its views, and widget logic) |
+| `apple/shared` | `PomoUI`: design tokens, view-models, countdown logic (shared with the Mac app); `PomoPhone`: the content of the Timer and Stats screens, which also compiles on the Mac |
+| `apple/PomoiOS` | this app: `Sources/App`, `Sources/Widgets`, `Sources/Shared` (compiled into both), `Tests`, `project.yml` |
 
 ## Build
 
@@ -44,8 +44,8 @@ A widget-only build: `-scheme PomoWidgets`. A device-SDK build: `-sdk iphoneos -
 
 ## End-to-end UI tests
 
-`Tests/UI` (`PomoUITests`) drives the real app in a simulator against a real `pomod`: timer controls, scanner
-sheet, paste-ticket pairing, Mac ↔ phone sync, revoke, Stats and Settings, the block-end notification banner,
+`Tests/UI` (`PomoUITests`) drives the real app in a simulator against a real `pomod`: timer controls, the
+scanner, paste-ticket pairing, Mac ↔ phone sync, revoke, Stats and Settings, the block-end notification banner,
 the Live Activity on the Lock Screen and the Home Screen widget. Tests run in name order and share app data.
 
 ```sh
@@ -62,17 +62,19 @@ The simulator shares the host's loopback and `/tmp`, so the test reads the daemo
 Start from a clean install (`xcrun simctl uninstall <id> dev.hamardikan.pomo.ios`); the widget test adds one widget
 to the Home Screen per run. Run only one `xcodebuild` at a time.
 
+CI runs all of this on every pull request (job "iPhone app"); the screenshots and result bundles are its artifact `iphone-e2e`.
+
 - Camera states: the scanner test accepts "No camera is available" (default) or "Camera access is off"; get the
   latter with `xcrun simctl privacy <id> revoke camera dev.hamardikan.pomo.ios` and
-  `-only-testing:PomoUITests/PomoE2ETests/test02a_scannerSheet`.
+  `-only-testing:PomoUITests/PomoE2ETests/test02a_scanner`.
 - Unsigned builds (`CODE_SIGNING_ALLOWED=NO`) carry no App Group entitlement, so the widget cannot read the
   app's snapshot and shows zero. To check its data, build ad hoc instead (`CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual
   CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=YES`) and add `TEST_RUNNER_POMO_E2E_SIGNED=1`.
 - Lock Screen: the test presses the lock button through the private `pressLockButton` selector; Live Activities ask
   for permission on first use (the test taps Allow).
 
-`Tests/UI/PomoDesignTests.swift` needs no daemon: it walks Timer (idle, running, paused, break), Stats, Devices,
-Settings, the Dynamic Island and the Lock Screen and saves `redesign-ios-<screen>-<light|dark>.png` into
+`Tests/UI/PomoDesignTests.swift` needs no daemon: it walks Timer (idle, running, paused, break), Stats, Settings,
+Devices, the Dynamic Island and the Lock Screen and saves `redesign-ios-<screen>-<light|dark>.png` into
 `TEST_RUNNER_POMO_DESIGN_SHOTS`. Run it once in the simulator's current appearance, then switch
 (`xcrun simctl ui <id> appearance dark`) and run again with `TEST_RUNNER_POMO_DESIGN_APPEARANCE=dark`, which only
 names the files; switch back to `light` afterwards.
@@ -96,7 +98,7 @@ names the files; switch back to `light` afterwards.
 ## Pair with the Mac
 
 On the Mac run `pomo pair offer` (prints a QR code and a `pomo-pair:...` ticket), or use the Devices section of the
-menu bar app's Settings. On the iPhone open **Devices → Scan QR code**, or paste the ticket. Both screens then list the other
+menu bar app's Settings. On the iPhone press the gear, then **Devices → Scan QR code**, or paste the ticket. Both screens then list the other
 device. Pair once; afterwards the phone syncs by device id (the address is remembered, and iroh finds the Mac
 through its relays when the addresses change). The ticket works once and expires after five minutes.
 
@@ -109,16 +111,20 @@ through its relays when the addresses change). The ticket works once and expires
 - **Notification**: one local notification at the running block's end time, rescheduled or cancelled on every
   state change (start, pause, resume, extend, skip, stop, reset, an event synced from the Mac, block end). Not
   shown while the app is open (the sound plays).
-- **Live Activity**: started, updated and ended from the same state changes, only while the app is in the
-  foreground (ActivityKit starts activities from the foreground). Lock Screen and Dynamic Island show the 3 pt rule and
-  `Text(timerInterval:)`, drawn by the system, so the countdown ticks without the app. If a block ends while the
-  app is suspended, the activity stays with its finished countdown ("Done") until the app next runs; ending it
-  from the background would need a push (APNs), which is not built.
+- **Live Activity**: started, updated and ended from the same state changes. ActivityKit starts one only while the
+  app is in the foreground. The countdown and the running rule are drawn by the system (`Text(timerInterval:)`,
+  `ProgressView(timerInterval:)`), so they move without the app. If a block ends while the app is suspended, the
+  activity says "Done" until the app next runs.
+- **Pause and Resume** on the Lock Screen and in the expanded island work while the app is closed: the system starts
+  the app in the background for the intent (`Sources/Shared/BlockIntents.swift`), which writes the event, then
+  updates the activity, the notification and the widget. Each button names its block, so an old one changes nothing.
+  Afterwards the app has up to 10 seconds to offer the event to the paired devices; one that is out of reach gets it
+  at the next sync.
 - **Widget** (small): today's focus time as a serif numeral, with a vermilion dot while a block runs, read from the App Group snapshot the app writes after each state change.
 - **Data** lives in `Application Support/Pomo` (`pomo.db`, `meta/key`), excluded from backups so a restored copy
   never impersonates the original device.
 
 ## Not built
 
-App Intents / Shortcuts (I4), the Live Activity pause button (needs an App Intent), medium widget, lock screen
+Shortcuts and Siri (I4), medium widget, lock screen
 widgets, silent-push sync, sound choice. See `.work/reports/ios.md`.

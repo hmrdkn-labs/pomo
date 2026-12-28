@@ -52,12 +52,12 @@ public struct DaemonLauncher: Sendable {
                 exitedAt = first
                 if ContinuousClock.now - first > exitGrace {
                     throw ConnectionError.unreachable(
-                        "pomod exited (\(status.description)) and no daemon is reachable. See \(logURL.path).")
+                        "Pomo's background part stopped (\(status.description)). What it wrote is in \(logURL.path).")
                 }
             }
         }
         throw ConnectionError.unreachable(
-            "pomod did not start within \(startupTimeout.components.seconds) s. See \(logURL.path).")
+            "Pomo's background part did not start within \(startupTimeout.components.seconds) seconds. What it wrote is in \(logURL.path).")
     }
 
     func liveClient() async -> PomoClient? {
@@ -71,7 +71,7 @@ public struct DaemonLauncher: Sendable {
     /// Starts `pomod` in its own session so it outlives this app. stdout and stderr go to `pomod.log`.
     func launch() throws -> SpawnedProcess {
         guard let binary = locateBinary() else {
-            throw ConnectionError.daemonNotConfigured("pomod is not installed. Reinstall Pomo or put pomod on your PATH.")
+            throw ConnectionError.daemonNotConfigured("Pomo's background part (pomod) is missing. Install Pomo again.")
         }
         try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
         var actions: posix_spawn_file_actions_t?
@@ -102,7 +102,7 @@ public struct DaemonLauncher: Sendable {
         var pid: pid_t = 0
         let rc = posix_spawn(&pid, binary.path, &actions, &attr, cArgs, cEnv)
         guard rc == 0 else {
-            throw ConnectionError.unreachable("Could not start pomod: \(String(cString: strerror(rc)))")
+            throw ConnectionError.unreachable("Pomo's background part could not be started: \(String(cString: strerror(rc)))")
         }
         // Reap quietly if it exits while the app is still running; the app never signals it.
         let spawned = pid

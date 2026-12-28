@@ -35,6 +35,7 @@ targets:
     platform: iOS
     sources:
       - path: Sources/App
+      - path: Sources/Shared
     dependencies:
       - package: PomoKit
         product: PomoKit
@@ -42,6 +43,8 @@ targets:
         product: PomoLive
       - package: PomoUI
         product: PomoUI
+      - package: PomoUI
+        product: PomoPhone
       - target: PomoWidgets
         embed: true
     settings:
@@ -55,7 +58,8 @@ targets:
         CFBundleDisplayName: Pomo
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        UILaunchScreen: {}
+        UILaunchScreen:
+          UIColorName: Ground
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         UIApplicationSceneManifest:
@@ -74,6 +78,7 @@ targets:
     platform: iOS
     sources:
       - path: Sources/Widgets
+      - path: Sources/Shared
     dependencies:
       - package: PomoKit
         product: PomoLive
@@ -82,6 +87,7 @@ targets:
       - sdk: SwiftUI.framework
       - sdk: WidgetKit.framework
       - sdk: ActivityKit.framework
+      - sdk: AppIntents.framework
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.hamardikan.pomo.ios.widgets

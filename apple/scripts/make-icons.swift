@@ -9,12 +9,23 @@ import ImageIO
 import UniformTypeIdentifiers
 
 let srgb = CGColorSpace(name: CGColorSpace.sRGB)!
-func hex(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> CGColor {
-    CGColor(colorSpace: srgb, components: [r / 255, g / 255, b / 255, 1])!
+let apple = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+
+struct TokenFile: Decodable {
+    struct Pair: Decodable { var light: String }
+    var color: [String: Pair]
 }
-let paper = hex(0xF5, 0xF0, 0xE6)
-let focus = hex(0xD6, 0x3A, 0x22)
-let ink = hex(0x1B, 0x16, 0x13)
+let tokens = try JSONDecoder().decode(
+    TokenFile.self, from: Data(contentsOf: apple.deletingLastPathComponent().appendingPathComponent("spec/tokens.json")))
+func light(_ name: String) -> CGColor {
+    guard let hex = tokens.color[name]?.light, hex.count == 7, let v = Int(hex.dropFirst(), radix: 16) else {
+        fatalError("spec/tokens.json has no light colour '\(name)' written as #rrggbb")
+    }
+    return CGColor(colorSpace: srgb, components: [16, 8, 0].map { CGFloat(v >> $0 & 0xFF) / 255 } + [1])!
+}
+let ground = light("ground")
+let accent = light("accent")
+let ink = light("ink")
 
 /// Draws on a 1024-unit canvas scaled to `pixels`. `mac` insets a rounded square on transparent ground.
 func render(pixels: Int, mac: Bool) -> CGImage {
@@ -27,10 +38,10 @@ func render(pixels: Int, mac: Bool) -> CGImage {
     if mac {
         let body = CGRect(x: 100, y: 100, width: 824, height: 824)
         ctx.addPath(CGPath(roundedRect: body, cornerWidth: 185, cornerHeight: 185, transform: nil))
-        ctx.setFillColor(paper)
+        ctx.setFillColor(ground)
         ctx.fillPath()
     } else {
-        ctx.setFillColor(paper)
+        ctx.setFillColor(ground)
         ctx.fill(CGRect(x: 0, y: 0, width: 1024, height: 1024))
     }
 
@@ -43,7 +54,7 @@ func render(pixels: Int, mac: Bool) -> CGImage {
     let disc = mapped(CGRect(x: 312, y: 362, width: 400, height: 400))
     ctx.setFillColor(ink)
     ctx.fill(rule)
-    ctx.setFillColor(focus)
+    ctx.setFillColor(accent)
     ctx.fillEllipse(in: disc)
     return ctx.makeImage()!
 }
@@ -58,7 +69,6 @@ func writePNG(_ image: CGImage, to url: URL) throws {
     }
 }
 
-let apple = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
 let fm = FileManager.default
 
 // iOS

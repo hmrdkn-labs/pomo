@@ -9,7 +9,6 @@ public struct ProgressRule: View {
     public var height: CGFloat
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.pomoTheme) private var theme
 
     public init(countdown: Countdown, tint: Color, height: CGFloat) {
         self.countdown = countdown; self.tint = tint; self.height = height
@@ -28,7 +27,7 @@ public struct ProgressRule: View {
     }
 
     private func bar(at date: Date) -> some View {
-        RuleBar(fraction: countdown.remainingFraction(at: Int64((date.timeIntervalSince1970 * 1000).rounded())), tint: tint, track: theme.hairline, height: height)
+        RuleBar(fraction: countdown.remainingFraction(at: Int64((date.timeIntervalSince1970 * 1000).rounded())), tint: tint, track: Tokens.line, height: height)
     }
 }
 
@@ -55,43 +54,41 @@ public struct RuleBar: View {
     }
 }
 
-/// The primary action: full width, radius 10, filled. `focus` for starting a focus block, `ink` otherwise.
+/// The primary action: full width, radius 10, filled. `accent` for starting a focus block, `ink` otherwise.
 public struct PomoPrimaryButtonStyle: ButtonStyle {
     public enum Tone: Sendable { case focus, ink }
 
     public var tone: Tone
     public var height: CGFloat
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.pomoTheme) private var theme
 
     public init(tone: Tone, height: CGFloat = 44) { self.tone = tone; self.height = height }
 
     public func makeBody(configuration: Configuration) -> some View {
-        let fill = tone == .focus ? theme.focus : theme.ink
-        let text = tone == .focus ? theme.onFocus : theme.onInk
+        let fill = tone == .focus ? Tokens.accent : Tokens.ink
+        let text = tone == .focus ? Tokens.onAccent : Tokens.ground
         configuration.label
-            .pomoFont(.body, weight: .semibold)
+            .font(Tokens.bodyFont.weight(.semibold))
             .foregroundStyle(text)
             .frame(maxWidth: .infinity, minHeight: height)
-            .background(fill.opacity(configuration.isPressed ? 0.8 : 1), in: RoundedRectangle(cornerRadius: Tokens.Radius.control))
+            .background(fill.opacity(configuration.isPressed ? 0.8 : 1), in: RoundedRectangle(cornerRadius: Tokens.controlRadius))
             .opacity(isEnabled ? 1 : 0.4)
-            .contentShape(RoundedRectangle(cornerRadius: Tokens.Radius.control))
+            .contentShape(RoundedRectangle(cornerRadius: Tokens.controlRadius))
     }
 }
 
-/// Text-and-symbol button with no fill. `muted` uses `ink-muted` (Reset, Stop).
+/// Text-and-symbol button with no fill. `muted` uses `muted` (Reset, Stop).
 public struct PomoSecondaryButtonStyle: ButtonStyle {
     public var muted: Bool
     public var minHeight: CGFloat
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.pomoTheme) private var theme
 
     public init(muted: Bool = false, minHeight: CGFloat = 32) { self.muted = muted; self.minHeight = minHeight }
 
     public func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .pomoFont(.secondary, weight: .medium)
-            .foregroundStyle(muted ? theme.inkMuted : theme.ink)
+            .font(Tokens.smallFont.weight(.medium))
+            .foregroundStyle(muted ? Tokens.muted : Tokens.ink)
             .frame(maxWidth: .infinity, minHeight: minHeight)
             .opacity(isEnabled ? (configuration.isPressed ? 0.55 : 1) : 0.4)
             .contentShape(Rectangle())

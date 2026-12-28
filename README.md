@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/mac-popover-running-agent-light.png" alt="Pomo Mac popover with a running focus block started by an agent" width="260">
+  <img src="docs/images/mac-popover-running-agent-light.png" alt="Pomo's panel on the Mac with a running focus block started by an agent" width="260">
   &nbsp;&nbsp;
   <img src="docs/images/ios-timer-running-light.png" alt="Pomo on iPhone with a running focus block" width="210">
   &nbsp;&nbsp;
@@ -118,7 +118,7 @@ pomo devices               # list paired devices
 pomo revoke <device_id>    # stop trusting one
 ```
 
-On iPhone, use the Devices tab: scan the QR code from the Mac, or paste the ticket. Tickets are single use and expire in five minutes. The protocol is described in [spec/sync.md](spec/sync.md), including its trust model: **paired devices are fully trusted**, so only pair devices you own.
+On iPhone, open Settings (the round button on the Timer page), then Devices: scan the QR code from the Mac, or paste the ticket. Tickets are single use and expire in five minutes. The protocol is described in [spec/sync.md](spec/sync.md), including its trust model: **paired devices are fully trusted**, so only pair devices you own.
 
 ## How it works
 
@@ -160,7 +160,9 @@ iPhone build, simulator tests and device install: [apple/PomoiOS/README.md](appl
 "Paper and ink": warm paper, near-black ink, a serif countdown, and one vermilion accent that appears only while a focus block runs. The rules and tokens are in [docs/ui-reference.md](docs/ui-reference.md).
 
 <p>
-  <img src="docs/images/mac-popover-idle-light.png" alt="Mac popover, idle" width="220">
+  <img src="docs/images/mac-popover-idle-light.png" alt="Pomo's panel on the Mac, ready" width="220">
+  &nbsp;
+  <img src="docs/images/mac-statistics-light.png" alt="The last seven days on the Mac: solid blocks are yours, striped ones an agent's" width="360">
   &nbsp;
   <img src="docs/images/mac-devices-pairing-light.png" alt="Mac pairing screen with QR code" width="260">
   &nbsp;

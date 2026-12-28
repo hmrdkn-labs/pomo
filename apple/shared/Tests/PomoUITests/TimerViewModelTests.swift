@@ -29,7 +29,10 @@ final class FakeAPI: PomoAPI, @unchecked Sendable {
         return CommandResult(timer: statusBox.value.timer, replayed: false)
     }
     func stats(fromMs: Int64?, toMs: Int64?, tzOffsetMin: Int, groupBy: StatsGroupBy) async throws -> Stats { Stats() }
-    func blocks(fromMs: Int64?, toMs: Int64?, limit: Int?) async throws -> [Block] { blocksCalls.value += 1; return recentBox.value }
+    func blocks(fromMs: Int64?, toMs: Int64?, limit: Int?) async throws -> [Block] {
+        blocksCalls.value += 1
+        return recentBox.value.filter { $0.startedMs >= fromMs ?? .min && $0.startedMs < toMs ?? .max }
+    }
     func stream() -> AsyncThrowingStream<StreamEvent, Error> {
         let (s, c) = AsyncThrowingStream<StreamEvent, Error>.makeStream()
         contBox.value = c
@@ -91,6 +94,8 @@ func makeModel(_ api: FakeAPI, clock: Box<Int64> = Box(1_000_000), connector: (@
         m.tick()
         #expect(m.menuTitle == "00:00")
         #expect(m.phaseName == "Completed")
+        #expect(m.glyph == .idle, "a finished block no longer looks live")
+        #expect(m.announcement(after: "Focus") == "Block completed")
     }
 
     @Test func idleShowsOnlyGlyph() async {
@@ -117,6 +122,13 @@ func makeModel(_ api: FakeAPI, clock: Box<Int64> = Box(1_000_000), connector: (@
         #expect(m.phaseName == "Paused")
         #expect(m.phaseDetail == "Focus")
         #expect(m.menuTitle == "01:00")
+        #expect(m.announcement(after: "Focus") == "Paused, 1 minutes 0 seconds remaining")
+
+        api.statusBox.value = running(60_000)
+        api.emit("pomo.event", "{}")
+        #expect(await waitUntil { m.glyph == .focus })
+        #expect(m.announcement(after: "Paused") == "Resumed, 1 minutes 0 seconds remaining")
+        #expect(m.announcement(after: "Ready") == "Focus")
 
         api.statusBox.value = running(300_000, kind: .shortBreak)
         api.emit("pomo.event", "{}")

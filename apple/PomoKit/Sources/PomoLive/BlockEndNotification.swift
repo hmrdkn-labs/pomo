@@ -31,12 +31,20 @@ public enum NotificationPlanner {
     /// Pending requests whose fire time differs by less than this are the same (the end time is rederived
     /// from `remaining_ms` on every status read).
     static let toleranceMs: Int64 = 1000
+    /// How long after its time a notification is left alone, so that an app that is awake when the block ends does not
+    /// take away what the system is about to show or has just shown.
+    static let showingMs: Int64 = 10_000
 
     /// What to do with the pending notification so that it matches `timer`, observed at `nowMs`. Only a
-    /// running block that has not reached its end gets a notification: pause, skip, stop, completion
-    /// (seen on this or another Device) and an idle Timer cancel it; extend and reset move it.
+    /// running block that has not reached its end gets a notification: pause, skip, stop and an idle Timer cancel it;
+    /// extend and reset move it. A block that ran to its end keeps it; it is cleared when the app looks again later.
     public static func plan(timer: TimerState, nowMs: Int64, scheduled: BlockEndNotification?) -> NotificationAction {
         guard timer.status == .running, let block = timer.block, let remaining = timer.remainingMs, remaining > 0 else {
+            if timer.status != .paused, let s = scheduled,
+               (s.fireAtMs - toleranceMs...s.fireAtMs + showingMs).contains(nowMs)
+            {
+                return .keep
+            }
             return .cancel
         }
         let wanted = BlockEndNotification(

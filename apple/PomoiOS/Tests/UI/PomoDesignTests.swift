@@ -105,6 +105,9 @@ final class PomoDesignTests: XCTestCase {
             break
         }
         sleep(3)
+        shot("lock-screen-dimmed", suffix)
+        XCUIDevice.shared.press(.home)  // wakes the screen
+        sleep(2)
         shot("lock-screen", suffix)
 
         XCUIDevice.shared.press(.home)

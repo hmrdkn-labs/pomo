@@ -309,7 +309,7 @@ final class PomoE2ETests: XCTestCase {
         }
         let onLockScreen = springboard.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS[c] 'live activity' OR label CONTAINS[c] 'Focus'")).firstMatch
-        let seen = onLockScreen.waitForExistence(timeout: 5)
+        let seen = onLockScreen.waitForExistence(timeout: 30)
         print("LOCKSCREEN live activity element: \(seen ? onLockScreen.label : "none")")
 
         // Wake and unlock, then end the block.
@@ -364,9 +364,14 @@ final class PomoE2ETests: XCTestCase {
         sleep(1)
         app.terminate()
         lock()
+        sleep(30)
+        shot("lock-closed-over-dimmed")
+        XCUIDevice.shared.press(.home)  // wakes the screen: the simulator keeps an old picture on the dimmed one
         let done = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'done, ended'")).firstMatch
-        XCTAssertTrue(done.waitForExistence(timeout: 60), "the Lock Screen says that the block is done")
+        let seen = done.waitForExistence(timeout: 30)
         shot("lock-closed-done")
+        if !seen { print("LOCKSCREEN:\n\(springboard.debugDescription)") }
+        XCTAssertTrue(seen, "the Lock Screen says that the block is done")
         XCTAssertFalse(springboard.buttons["Pause"].exists, "nothing is left to pause")
     }
 
@@ -481,10 +486,13 @@ final class PomoE2ETests: XCTestCase {
 
     func allowNotificationsIfAsked() {
         let alert = springboard.alerts.firstMatch
-        guard alert.waitForExistence(timeout: 4) else { return }
+        // A simulator that was just made takes its time for the first question.
+        guard alert.waitForExistence(timeout: Self.askedOnce ? 4 : 30) else { Self.askedOnce = true; return }
+        Self.askedOnce = true
         shot("notification-permission-alert")
         alert.buttons["Allow"].tap()
     }
+    private static var askedOnce = false
 
     /// Pastes a fresh ticket from the daemon into the open Devices screen, joins and closes Settings.
     func pairWithMac(screenshotName: String) throws {

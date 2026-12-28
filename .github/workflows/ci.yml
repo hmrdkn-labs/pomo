@@ -69,6 +69,12 @@ jobs:
         CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=YES
     steps:
       - uses: actions/checkout@v4
+      # First, because a new simulator is slow for minutes: it settles while the rest builds.
+      - name: Start the simulator
+        run: |
+          id=$(xcrun simctl create pomo-e2e 'iPhone 18 Pro' "$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.isAvailable and (.identifier | test("iOS-27-2$")))][0].identifier')")
+          echo "SIMULATOR=$id" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$id" -b
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-ios,aarch64-apple-ios-sim,aarch64-apple-darwin
@@ -85,12 +91,9 @@ jobs:
           command -v xcodegen || brew install xcodegen
           xcodegen generate
           xcodebuild build-for-testing -quiet -destination 'generic/platform=iOS Simulator' $XCODE_ARGS
-      - name: Start the simulator and the daemon
+      - name: Start the daemon
         run: |
           mkdir -p "$OUT/shots" "$RUNNER_TEMP/pomo"
-          id=$(xcrun simctl create pomo-e2e 'iPhone 18 Pro' "$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.isAvailable and (.identifier | test("iOS-27-2$")))][0].identifier')")
-          echo "SIMULATOR=$id" >> "$GITHUB_ENV"
-          xcrun simctl bootstatus "$id" -b
           nohup target/debug/pomod --home "$RUNNER_TEMP/pomo" --port 0 --sync n0 --name e2e-mac > "$OUT/pomod.log" 2>&1 &
       - name: Test
         working-directory: apple/PomoiOS
@@ -109,6 +112,7 @@ jobs:
           TEST_RUNNER_POMO_DESIGN_SHOTS: ${{ github.workspace }}/e2e/shots
           TEST_RUNNER_POMO_DESIGN_APPEARANCE: dark
         run: |
+          xcrun simctl ui "$SIMULATOR" appearance dark
           xcodebuild test-without-building -parallel-testing-enabled NO -destination "id=$SIMULATOR" \
             -only-testing:PomoUITests/PomoDesignTests -resultBundlePath "$OUT/dark.xcresult" $XCODE_ARGS
       - uses: actions/upload-artifact@v4
